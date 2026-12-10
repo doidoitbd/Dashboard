@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLM & Centric PDF / Image → 1-Page Excel Spec</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #2563eb;
+    --success: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif; }
+  body {
+    margin: 0; min-height: 100vh; background: radial-gradient(circle at top right, #172554, var(--bg) 55%);
+    color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 24px 16px;
+  }
+  .app-shell { width: 100%; max-width: 1060px; display: flex; flex-direction: column; gap: 18px; }
+
+  .topbar {
+    background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 14px; padding: 14px 22px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
+    display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
+    box-shadow: 0 4px 14px rgba(37,99,235,0.45);
+  }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+  .auth-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill-btn {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.15s ease;
+  }
+  .pill-btn:hover { border-color: var(--accent); background: #263349; }
+  .pill-btn.primary { background: linear-gradient(135deg, #2563eb, #0284c7); border: none; color: #fff; }
+  .pill-btn.primary:hover { filter: brightness(1.1); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  .status-dot.ready { background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+  /* 3-Way Extraction Engine Switcher */
+  .engine-switch {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: var(--bg); border: 1px solid var(--border);
+    padding: 3px; border-radius: 10px;
+  }
+  .engine-opt {
+    background: transparent; border: none; color: var(--muted);
+    padding: 6px 11px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s ease; white-space: nowrap;
+  }
+  .engine-opt:hover { color: var(--text); }
+  .engine-opt.active {
+    background: linear-gradient(135deg, #2563eb, #0284c7);
+    color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+  }
+  .engine-opt[data-mode="local"].active {
+    background: linear-gradient(135deg, #059669, #10b981);
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+  }
+
+  .config-drawer {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 22px; display: none; flex-direction: column; gap: 14px;
+  }
+  .config-drawer.open { display: flex; }
+  .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .field label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .field input, .field select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 12px; border-radius: 8px; font-size: 13px; outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .user-chip {
+    display: none; align-items: center; gap: 8px; background: rgba(16,185,129,0.12);
+    border: 1px solid rgba(16,185,129,0.35); padding: 5px 11px; border-radius: 999px; font-size: 12px; color: #6ee7b7;
+  }
+  .user-chip img { width: 20px; height: 20px; border-radius: 50%; }
+
+  .workspace {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 26px; box-shadow: 0 12px 35px rgba(0,0,0,0.3);
+  }
+  .dropzone {
+    border: 2px dashed #475569; border-radius: 14px; padding: 34px 24px 26px; text-align: center;
+    background: linear-gradient(180deg, rgba(30,41,59,0.45), rgba(15,23,42,0.65));
+    cursor: pointer; transition: all 0.18s ease;
+  }
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--accent); background: rgba(56, 189, 248, 0.08);
+    transform: translateY(-1px);
+  }
+  .dz-icon {
+    width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 14px;
+    background: rgba(56, 189, 248, 0.14); color: var(--accent);
+    display: grid; place-items: center; font-size: 24px;
+  }
+  .dropzone h2 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
+  .dropzone p { margin: 0; font-size: 13px; color: var(--muted); }
+  .kbd {
+    display: inline-block; padding: 1px 6px; font-size: 11px; font-weight: 700;
+    background: #0f172a; border: 1px solid #475569; border-radius: 5px; color: #e2e8f0;
+  }
+
+  .action-bar {
+    margin-top: 14px; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .paste-btn {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #fff; border: none; padding: 11px 20px; border-radius: 10px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .paste-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .paste-btn:active { transform: translateY(0); }
+
+  .badges { margin-top: 16px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border); color: #cbd5e1;
+  }
+  input[type="file"] { display: none; }
+
+  .paste-preview {
+    margin-top: 14px; display: none; align-items: center; gap: 12px;
+    background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px;
+  }
+  .paste-preview.show { display: flex; }
+  .paste-preview img {
+    height: 44px; width: auto; max-width: 110px; object-fit: cover;
+    border-radius: 6px; border: 1px solid var(--border);
+  }
+  .paste-preview span { font-size: 12px; color: #cbd5e1; }
+
+  .status-bar {
+    margin-top: 18px; padding: 13px 16px; border-radius: 10px; font-size: 13px;
+    background: var(--bg); border: 1px solid var(--border); display: none;
+    align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .status-bar.show { display: flex; }
+  .status-bar.ok { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.08); color: #6ee7b7; }
+  .status-bar.err { border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.08); color: #fca5a5; }
+  .status-bar.ai { border-color: rgba(56,189,248,0.5); background: rgba(56,189,248,0.08); color: #7dd3fc; }
+
+  .preview-wrap { margin-top: 18px; display: none; flex-direction: column; gap: 10px; }
+  .preview-wrap.show { display: flex; }
+  .preview-hdr { display: flex; justify-content: space-between; align-items: center; }
+  .preview-hdr h3 { margin: 0; font-size: 14px; color: #e2e8f0; }
+  .table-scroll {
+    max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+  th {
+    position: sticky; top: 0; background: #1e293b; color: #f8fafc; font-weight: 600;
+    padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: center;
+  }
+  td { padding: 7px 10px; border-bottom: 1px solid #1e293b; text-align: center; color: #cbd5e1; }
+  td.left { text-align: left; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+  tr:hover td { background: rgba(56,189,248,0.06); }
+
+  /* PDF Page Selector Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 9999;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 22px 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal-card h3 { margin: 0; font-size: 16.5px; font-weight: 700; color: var(--text); }
+  .modal-file-pill {
+    font-size: 12px; color: #7dd3fc; background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.3); padding: 7px 11px; border-radius: 8px;
+    word-break: break-all;
+  }
+  .modal-input {
+    width: 100%; background: var(--bg); border: 1.5px solid var(--border); color: var(--text);
+    padding: 11px 13px; border-radius: 9px; font-size: 14px; font-weight: 600; outline: none;
+  }
+  .modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15); }
+  .modal-hints {
+    font-size: 12px; color: var(--muted); line-height: 1.55; background: rgba(15, 23, 42, 0.7);
+    border: 1px solid #1e293b; border-radius: 9px; padding: 10px 12px;
+  }
+  .modal-hints code {
+    background: #1e293b; color: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-weight: 700;
+  }
+  .modal-err {
+    font-size: 12px; color: #fca5a5; display: none;
+  }
+  .modal-err.show { display: block; }
+  .modal-actions {
+    display: flex; justify-content: flex-end; gap: 10px; margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">1P</div>
+      <div>
+        <h1>PLM &amp; Centric PDF / Image → 1-Page Excel Spec</h1>
+        <p>Walmart TDS • Express • Centric PLM • Amazon Tech Packs — PDF, Image &amp; Clipboard Support</p>
+      </div>
+    </div>
+
+    <div class="auth-area">
+      <div class="engine-switch" id="engineSwitch" role="group" aria-label="Extraction Mode">
+        <button type="button" class="engine-opt active" data-mode="smart" title="Auto: Uses fast offline parser for text PDFs and automatically switches to Gemini AI for images or scanned PDFs">⚡ Smart</button>
+        <button type="button" class="engine-opt" data-mode="gemini" title="Always send PDFs and images to Gemini Vision API">✨ Always Gemini API</button>
+        <button type="button" class="engine-opt" data-mode="local" title="Always use offline local vector parser (no API calls)">💻 Always Local</button>
+      </div>
+      <div class="user-chip" id="userChip">
+        <img id="userAvatar" src="" alt="">
+        <span id="userName">Signed In</span>
+      </div>
+      <div id="g_id_onload_btn"></div>
+      <button class="pill-btn" id="toggleConfigBtn" type="button">
+        <span class="status-dot" id="apiDot"></span>
+        <span id="apiBtnLabel">Gemini API &amp; Google Account</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="config-drawer" id="configDrawer">
+    <div class="config-grid">
+      <div class="field">
+        <label>Gemini API Key (Used for Images, Screenshots &amp; Vector PDFs)</label>
+        <input type="password" id="geminiKeyInput" placeholder="AIzaSy... (Saved locally in your browser)">
+      </div>
+      <div class="field">
+        <label>Gemini Vision Model</label>
+        <select id="geminiModelSelect">
+          <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Fast &amp; Accurate — Recommended)</option>
+          <option value="gemini-3.5-flash">gemini-3.5-flash (Higher Reasoning)</option>
+          <option value="gemini-3.5-pro">gemini-3.5-pro (Complex Multi-Inseam Specs)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Google OAuth Client ID (Optional for Google Sign-In)</label>
+        <input type="text" id="googleClientIdInput" placeholder="123456-xxxx.apps.googleusercontent.com">
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <span style="font-size:12px; color:var(--muted);">
+        <strong>Smart</strong> mode runs native text PDFs 100% offline and auto-routes images, screenshots, or scanned PDFs to Gemini Vision.
+      </span>
+      <div style="display:flex; gap:8px;">
+        <button class="pill-btn" id="signOutBtn" type="button" style="display:none;">Sign Out</button>
+        <button class="pill-btn primary" id="saveConfigBtn" type="button">Save Settings</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <!-- Click anywhere inside this box to Browse files -->
+    <div class="dropzone" id="dropzone" role="button" tabindex="0" title="Click anywhere here to browse PDF or Image files">
+      <div class="dz-icon">📄🖼️</div>
+      <h2>Click Anywhere Here to Browse PDF / Image(s), or Drag &amp; Drop</h2>
+      <p>Supports PDF tech packs (with page selection), PNG/JPG/WEBP images, or <span class="kbd">Ctrl + V</span></p>
+      <div class="badges">
+        <span class="badge">📑 Custom PDF Page Filter (e.g. 1,5,8 or 1-5)</span>
+        <span class="badge">🖼️ Image &amp; Screenshot Vision</span>
+        <span class="badge">📊 1-Page Landscape .XLSX + 3-Decimal CAD Tab</span>
+      </div>
+      <input type="file" id="fileInput" accept="application/pdf,image/*" multiple>
+    </div>
+
+    <!-- Dedicated Paste Screenshot button placed outside the browse click zone -->
+    <div class="action-bar">
+      <button type="button" class="paste-btn" id="pasteScreenshotBtn">📋 Paste Screenshot from Clipboard</button>
+    </div>
+
+    <div class="paste-preview" id="pastePreview">
+      <img id="pasteThumb" src="" alt="Source preview">
+      <span id="pasteMeta"></span>
+    </div>
+
+    <div class="status-bar" id="statusBar">
+      <span id="statusText">Ready</span>
+      <button class="pill-btn primary" id="reDownloadBtn" type="button" style="display:none;">⬇ Download Excel Again</button>
+    </div>
+
+    <div class="preview-wrap" id="previewWrap">
+      <div class="preview-hdr">
+        <h3 id="previewTitle">Extracted Spec Preview</h3>
+        <span style="font-size:12px; color:var(--muted);" id="engineBadge"></span>
+      </div>
+      <div class="table-scroll">
+        <table id="previewTable"></table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- PDF Page Number Selection Popup -->
+<div class="modal-backdrop" id="pageModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="pageModalTitle">
+  <div class="modal-card">
+    <h3 id="pageModalTitle">Select PDF Pages to Convert</h3>
+    <div class="modal-file-pill" id="pageModalFileInfo">Loading PDF...</div>
+    <div class="field">
+      <label for="pageRangeInput">Page Number(s)</label>
+      <input type="text" id="pageRangeInput" class="modal-input" placeholder="Leave blank for ALL pages (e.g. 1,5,8 or 1-5)" autocomplete="off">
+    </div>
+    <div class="modal-hints">
+      • <strong>Blank</strong> → Convert <strong>all pages</strong> in the PDF<br>
+      • <code>1,5,8</code> → Check &amp; convert <strong>Page 1, Page 5, and Page 8</strong> only<br>
+      • <code>1-5</code> → Check &amp; convert <strong>Page 1 to Page 5</strong> (also supports <code>1-3, 7, 9-10</code>)
+    </div>
+    <div class="modal-err" id="pageModalErr"></div>
+    <div class="modal-actions">
+      <button type="button" class="pill-btn" id="pageModalCancelBtn">Cancel</button>
+      <button type="button" class="pill-btn primary" id="pageModalConfirmBtn">Convert PDF → Excel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const pasteScreenshotBtn = document.getElementById('pasteScreenshotBtn');
+const statusBar = document.getElementById('statusBar');
+const statusText = document.getElementById('statusText');
+const reDownloadBtn = document.getElementById('reDownloadBtn');
+const configDrawer = document.getElementById('configDrawer');
+const toggleConfigBtn = document.getElementById('toggleConfigBtn');
+const geminiKeyInput = document.getElementById('geminiKeyInput');
+const geminiModelSelect = document.getElementById('geminiModelSelect');
+const googleClientIdInput = document.getElementById('googleClientIdInput');
+const saveConfigBtn = document.getElementById('saveConfigBtn');
+const apiDot = document.getElementById('apiDot');
+const apiBtnLabel = document.getElementById('apiBtnLabel');
+const userChip = document.getElementById('userChip');
+const userAvatar = document.getElementById('userAvatar');
+const userName = document.getElementById('userName');
+const signOutBtn = document.getElementById('signOutBtn');
+const engineSwitch = document.getElementById('engineSwitch');
+const pastePreview = document.getElementById('pastePreview');
+const pasteThumb = document.getElementById('pasteThumb');
+const pasteMeta = document.getElementById('pasteMeta');
+
+// Page Modal Elements
+const pageModalBackdrop = document.getElementById('pageModalBackdrop');
+const pageModalFileInfo = document.getElementById('pageModalFileInfo');
+const pageRangeInput = document.getElementById('pageRangeInput');
+const pageModalErr = document.getElementById('pageModalErr');
+const pageModalCancelBtn = document.getElementById('pageModalCancelBtn');
+const pageModalConfirmBtn = document.getElementById('pageModalConfirmBtn');
+
+let lastWorkbookExport = null;
+let extractionMode = 'smart'; // 'smart' (default) | 'gemini' | 'local'
+
+function setStatus(msg, mode = '') {
+  statusBar.className = 'status-bar show ' + mode;
+  statusText.textContent = msg;
+}
+
+function setExtractionMode(mode, persist = true) {
+  if (!['smart', 'gemini', 'local'].includes(mode)) mode = 'smart';
+  extractionMode = mode;
+  engineSwitch.querySelectorAll('.engine-opt').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+  if (persist) localStorage.setItem('plm_extraction_mode', mode);
+}
+
+engineSwitch.addEventListener('click', e => {
+  const btn = e.target.closest('.engine-opt');
+  if (!btn) return;
+  setExtractionMode(btn.dataset.mode);
+  const labels = {
+    smart: 'Smart mode active: Local parser for vector PDFs, auto-Gemini AI for images/scans.',
+    gemini: 'Always Gemini API mode active: All PDFs & images will use Gemini Vision.',
+    local: 'Always Local mode active: 100% offline local extraction (no Gemini API calls).'
+  };
+  setStatus(labels[extractionMode], extractionMode === 'gemini' ? 'ai' : 'ok');
+});
+
+/* ============================================================================
+   PDF PAGE RANGE PARSER & POPUP DIALOG
+   ============================================================================ */
+function parsePageSelection(rawInput, totalPages) {
+  const cleaned = (rawInput || '').trim();
+  if (!cleaned) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  const parts = cleaned.split(',').map(s => s.trim()).filter(Boolean);
+  const selected = [];
+  const seen = new Set();
+
+  for (const part of parts) {
+    if (/^\d+$/.test(part)) {
+      const p = parseInt(part, 10);
+      if (p < 1 || p > totalPages) {
+        throw new Error(`Page ${p} is out of range (this PDF has ${totalPages} page${totalPages > 1 ? 's' : ''}).`);
+      }
+      if (!seen.has(p)) {
+        seen.add(p);
+        selected.push(p);
+      }
+    } else if (/^(\d+)\s*-\s*(\d+)$/.test(part)) {
+      const [, aStr, bStr] = part.match(/^(\d+)\s*-\s*(\d+)$/);
+      const start = parseInt(aStr, 10);
+      const end = parseInt(bStr, 10);
+      if (start < 1 || end < 1 || start > totalPages || end > totalPages) {
+        throw new Error(`Range "${part}" is out of range (valid pages: 1–${totalPages}).`);
+      }
+      const step = start <= end ? 1 : -1;
+      for (let p = start; step > 0 ? p <= end : p >= end; p += step) {
+        if (!seen.has(p)) {
+          seen.add(p);
+          selected.push(p);
+        }
+      }
+    } else {
+      throw new Error(`Invalid format "${part}". Use numbers like 1,5,8 or ranges like 1-5.`);
+    }
+  }
+
+  if (!selected.length) {
+    throw new Error('No valid pages selected.');
+  }
+  return selected;
+}
+
+function askPdfPageSelection(fileName, totalPages) {
+  return new Promise((resolve) => {
+    pageModalFileInfo.textContent = `📄 ${fileName}  •  Total Pages: ${totalPages}`;
+    pageRangeInput.value = '';
+    pageModalErr.textContent = '';
+    pageModalErr.classList.remove('show');
+    pageModalBackdrop.classList.add('open');
+
+    setTimeout(() => pageRangeInput.focus(), 40);
+
+    const cleanup = () => {
+      pageModalBackdrop.classList.remove('open');
+      pageModalConfirmBtn.removeEventListener('click', onConfirm);
+      pageModalCancelBtn.removeEventListener('click', onCancel);
+      pageRangeInput.removeEventListener('keydown', onKeyDown);
+      pageModalBackdrop.removeEventListener('click', onBackdropClick);
+    };
+
+    const onConfirm = () => {
+      try {
+        const pages = parsePageSelection(pageRangeInput.value, totalPages);
+        cleanup();
+        resolve({ pages, rawSpec: pageRangeInput.value.trim() });
+      } catch (err) {
+        pageModalErr.textContent = err.message;
+        pageModalErr.classList.add('show');
+        pageRangeInput.focus();
+      }
+    };
+
+    const onCancel = () => {
+      cleanup();
+      resolve(null);
+    };
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        onConfirm();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancel();
+      }
+    };
+
+    const onBackdropClick = (e) => {
+      if (e.target === pageModalBackdrop) onCancel();
+    };
+
+    pageModalConfirmBtn.addEventListener('click', onConfirm);
+    pageModalCancelBtn.addEventListener('click', onCancel);
+    pageRangeInput.addEventListener('keydown', onKeyDown);
+    pageModalBackdrop.addEventListener('click', onBackdropClick);
+  });
+}
+
+/* ============================================================================
+   GOOGLE SIGN-IN & GEMINI API KEY MANAGEMENT
+   ============================================================================ */
+function loadSavedSettings() {
+  // Default to 'smart' on startup (and allow switching anytime)
+  setExtractionMode('smart', false);
+
+  const savedKey = localStorage.getItem('plm_gemini_api_key') || '';
+  let savedModel = localStorage.getItem('plm_gemini_model') || 'gemini-3.5-flash-lite';
+  if (savedModel.startsWith('gemini-2.5')) {
+    savedModel = 'gemini-3.5-flash-lite';
+    localStorage.setItem('plm_gemini_model', savedModel);
+  }
+  const savedClientId = localStorage.getItem('plm_google_client_id') || '';
+  const savedUser = JSON.parse(localStorage.getItem('plm_google_user') || 'null');
+
+  geminiKeyInput.value = savedKey;
+  geminiModelSelect.value = savedModel;
+  googleClientIdInput.value = savedClientId;
+
+  if (savedKey) {
+    apiDot.classList.add('ready');
+    apiBtnLabel.textContent = 'Gemini API Ready';
+  } else {
+    apiDot.classList.remove('ready');
+    apiBtnLabel.textContent = 'Configure Gemini API';
+  }
+
+  if (savedUser) {
+    userChip.style.display = 'inline-flex';
+    userName.textContent = savedUser.name || savedUser.email;
+    if (savedUser.picture) userAvatar.src = savedUser.picture;
+    signOutBtn.style.display = 'inline-flex';
+  }
+
+  if (savedClientId) initGoogleIdentity(savedClientId);
+}
+
+function parseJwt(token) {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(atob(base64).split('').map(c =>
+      '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+    ).join('')));
+  } catch (e) { return null; }
+}
+
+function initGoogleIdentity(clientId) {
+  if (!window.google || !google.accounts || !clientId) return;
+  google.accounts.id.initialize({
+    client_id: clientId,
+    callback: (response) => {
+      const profile = parseJwt(response.credential);
+      if (profile) {
+        const userObj = { name: profile.name, email: profile.email, picture: profile.picture };
+        localStorage.setItem('plm_google_user', JSON.stringify(userObj));
+        userChip.style.display = 'inline-flex';
+        userName.textContent = userObj.name || userObj.email;
+        if (userObj.picture) userAvatar.src = userObj.picture;
+        signOutBtn.style.display = 'inline-flex';
+        setStatus(`Signed in with Google Account: ${userObj.email}`, 'ok');
+      }
+    }
+  });
+  const btnTarget = document.getElementById('g_id_onload_btn');
+  btnTarget.innerHTML = '';
+  google.accounts.id.renderButton(btnTarget, { theme: 'filled_black', size: 'medium', shape: 'pill' });
+}
+
+toggleConfigBtn.addEventListener('click', () => configDrawer.classList.toggle('open'));
+
+saveConfigBtn.addEventListener('click', () => {
+  localStorage.setItem('plm_gemini_api_key', geminiKeyInput.value.trim());
+  localStorage.setItem('plm_gemini_model', geminiModelSelect.value);
+  localStorage.setItem('plm_google_client_id', googleClientIdInput.value.trim());
+  const currentMode = extractionMode;
+  loadSavedSettings();
+  setExtractionMode(currentMode, false);
+  configDrawer.classList.remove('open');
+  setStatus('Settings saved! Ready to process PLM PDFs, images & screenshots.', 'ok');
+});
+
+signOutBtn.addEventListener('click', () => {
+  localStorage.removeItem('plm_google_user');
+  userChip.style.display = 'none';
+  signOutBtn.style.display = 'none';
+  if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+  setStatus('Signed out of Google Account.', '');
+});
+
+window.addEventListener('load', loadSavedSettings);
+
+/* ============================================================================
+   CLICK ANYWHERE TO BROWSE, DRAG-AND-DROP, PASTE BUTTON & CTRL+V HANDLERS
+   ============================================================================ */
+dropzone.addEventListener('click', () => {
+  fileInput.value = '';
+  fileInput.click();
+});
+dropzone.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    fileInput.value = '';
+    fileInput.click();
+  }
+});
+
+['dragenter', 'dragover'].forEach(evt => {
+  window.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('drag'); });
+});
+['dragleave', 'drop'].forEach(evt => {
+  window.addEventListener(evt, e => {
+    if (e.target === document || e.target === document.body || evt === 'drop') {
+      dropzone.classList.remove('drag');
+    }
+  });
+});
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  if (e.dataTransfer.files && e.dataTransfer.files.length) {
+    handleFiles(Array.from(e.dataTransfer.files));
+  }
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) handleFiles(Array.from(e.target.files));
+});
+
+pasteScreenshotBtn.addEventListener('click', async () => {
+  if (!navigator.clipboard || !navigator.clipboard.read) {
+    setStatus('Your browser blocked direct button clipboard read — press Ctrl + V anywhere on the page to paste your screenshot.', 'err');
+    return;
+  }
+
+  try {
+    const clipboardItems = await navigator.clipboard.read();
+    const extractedImages = [];
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+
+    for (const item of clipboardItems) {
+      const imgType = item.types.find(t => t.startsWith('image/'));
+      if (imgType) {
+        const blob = await item.getType(imgType);
+        const ext = imgType.split('/')[1] || 'png';
+        extractedImages.push(new File([blob], `Screenshot_${stamp}.${ext}`, { type: imgType }));
+      }
+    }
+
+    if (!extractedImages.length) {
+      setStatus('No screenshot found in clipboard. Take a screenshot first (Win + Shift + S), then click "Paste Screenshot".', 'err');
+      return;
+    }
+
+    handleFiles(extractedImages, true);
+  } catch (err) {
+    setStatus('Clipboard access denied by browser permission — press Ctrl + V anywhere on this page instead.', 'err');
+  }
+});
+
+window.addEventListener('paste', e => {
+  if (pageModalBackdrop.classList.contains('open')) return;
+  const activeTag = document.activeElement?.tagName;
+  if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+  const cd = e.clipboardData || window.clipboardData;
+  if (!cd) return;
+
+  const pastedFiles = [];
+  if (cd.items) {
+    for (const item of cd.items) {
+      if (item.kind === 'file') {
+        const f = item.getAsFile();
+        if (f) pastedFiles.push(f);
+      }
+    }
+  } else if (cd.files && cd.files.length) {
+    pastedFiles.push(...Array.from(cd.files));
+  }
+
+  if (pastedFiles.length) {
+    e.preventDefault();
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const normalized = pastedFiles.map((f, idx) => {
+      if (!f.name || f.name === 'image.png') {
+        const ext = (f.type && f.type.split('/')[1]) || 'png';
+        return new File([f], `Screenshot_${stamp}${pastedFiles.length > 1 ? '_' + (idx + 1) : ''}.${ext}`, { type: f.type || 'image/png' });
+      }
+      return f;
+    });
+    handleFiles(normalized, true);
+  }
+});
+
+reDownloadBtn.addEventListener('click', () => {
+  if (lastWorkbookExport) {
+    const { allRows, masterSizes, baseSizes, styleCode, buyerLabel, anyGuidance, anyLength, pdfBaseName } = lastWorkbookExport;
+    generateExcel(allRows, masterSizes, baseSizes, styleCode, buyerLabel, anyGuidance, anyLength, pdfBaseName);
+  }
+});
+
+/* ============================================================================
+   IMAGE NORMALIZATION & GEMINI VISION EXTRACTOR
+   ============================================================================ */
+function imageFileToPngPayload(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 3200;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const pngDataUrl = canvas.toDataURL('image/png');
+        resolve({
+          mimeType: 'image/png',
+          base64: pngDataUrl.split(',')[1],
+          previewUrl: pngDataUrl,
+          width: w,
+          height: h
+        });
+      };
+      img.onerror = () => reject(new Error(`Could not decode image "${file.name}".`));
+      img.src = dataUrl;
+    };
+    reader.onerror = () => reject(new Error(`Failed to read "${file.name}".`));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function renderPdfPagesAsImages(pdf, selectedPages, scale = 2.6) {
+  const images = [];
+  for (let idx = 0; idx < selectedPages.length; idx++) {
+    const p = selectedPages[idx];
+    setStatus(`Rendering PDF Page ${p} (${idx + 1}/${selectedPages.length}) at high DPI for Gemini Vision...`, 'ai');
+    const page = await pdf.getPage(p);
+    const vp = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = vp.width;
+    canvas.height = vp.height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    images.push({ mimeType: 'image/jpeg', base64: dataUrl.split(',')[1] });
+  }
+  return images;
+}
+
+async function extractWithGeminiVision(imagePayloads, fallbackName) {
+  const apiKey = (localStorage.getItem('plm_gemini_api_key') || geminiKeyInput.value).trim();
+  if (!apiKey) {
+    configDrawer.classList.add('open');
+    geminiKeyInput.focus();
+    throw new Error("Please enter your Gemini API Key in the settings panel above and try again.");
+  }
+
+  let model = localStorage.getItem('plm_gemini_model') || 'gemini-3.5-flash-lite';
+  if (model.startsWith('gemini-2.5')) model = 'gemini-3.5-flash-lite';
+
+  setStatus(`Sending ${imagePayloads.length} page(s)/image(s) to Gemini Vision (${model}) — extracting exact fractions & size grades...`, 'ai');
+
+  const promptText = `You are a garment technical design / CAD spec extraction engine.
+Extract the complete Points of Measure (POM) graded measurement table across all attached PLM / Centric spec images or pages.
+
+STRICT EXTRACTION RULES:
+1. Extract EVERY POM row individually in exact top-to-bottom order across all images. Never combine two POMs into one row. Ignore section divider banners and pagination footers.
+2. Separate the POM Code (e.g. "L003", "H-50", "N004.3") into "pomNum" and put ONLY the measurement name into "desc". Ignore thumbnail sketch letters in any "Image" column.
+3. Read vertically stacked fractions accurately as standard text fractions (e.g. "13 3/4", "-1/8", "5/8"). Never convert to decimals.
+4. Preserve exact size column headers in left-to-right order.
+5. If the table has a "POM Guidance" column, populate "guidance"; otherwise "".
+6. If the table has a "Length" column (e.g. Short, Regular, Long), create one row object per length sub-row with the parent pomNum, desc, tolNeg, tolPos carried down and "lengthVal" set to Short/Regular/Long.
+7. Set "crit" to "✓" if the Critical POM column has a checked box or heart/critical icon, otherwise "".
+8. Detect buyerLabel ("EXPRESS PRODUCTION", "WALMART PRODUCTION", "AMAZON PRODUCTION", or "CENTRIC PLM SPEC"), styleCode (use "${fallbackName}" if not visible in the image), and baseSizes.`;
+
+  const parts = [{ text: promptText }];
+  for (const img of imagePayloads) {
+    parts.push({ inline_data: { mime_type: img.mimeType, data: img.base64 } });
+  }
+
+  const responseSchema = {
+    type: "OBJECT",
+    properties: {
+      buyerLabel: { type: "STRING" },
+      styleCode: { type: "STRING" },
+      baseSizes: { type: "ARRAY", items: { type: "STRING" } },
+      sizes: { type: "ARRAY", items: { type: "STRING" } },
+      hasGuidance: { type: "BOOLEAN" },
+      hasLength: { type: "BOOLEAN" },
+      rows: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            pomNum: { type: "STRING" },
+            desc: { type: "STRING" },
+            guidance: { type: "STRING" },
+            crit: { type: "STRING" },
+            tolNeg: { type: "STRING" },
+            tolPos: { type: "STRING" },
+            lengthVal: { type: "STRING" },
+            measurements: {
+              type: "ARRAY",
+              items: { type: "STRING" },
+              description: "Values aligned 1-to-1 with the top-level sizes array"
+            }
+          },
+          required: ["pomNum", "desc", "tolNeg", "tolPos", "measurements"]
+        }
+      }
+    },
+    required: ["sizes", "rows"]
+  };
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts }],
+      generationConfig: {
+        temperature: 0,
+        responseMimeType: "application/json",
+        responseSchema
+      }
+    })
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Gemini API error (${res.status}): ${errBody.slice(0, 220)}`);
+  }
+
+  const payload = await res.json();
+  const rawJson = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!rawJson) throw new Error("Gemini returned an empty response.");
+
+  const parsed = JSON.parse(rawJson);
+  const masterSizes = parsed.sizes || [];
+  const allRows = (parsed.rows || []).map(r => {
+    const sizeMap = {};
+    masterSizes.forEach((sz, idx) => {
+      sizeMap[sz] = (r.measurements && r.measurements[idx] !== undefined) ? String(r.measurements[idx]).trim() : "";
+    });
+    return {
+      pomNum: (r.pomNum || "").trim(),
+      desc: (r.desc || "").trim(),
+      guidance: (r.guidance || "").trim(),
+      crit: (r.crit || "").trim(),
+      tolNeg: (r.tolNeg || "").trim(),
+      tolPos: (r.tolPos || "").trim(),
+      lengthVal: (r.lengthVal || "").trim(),
+      sizes: sizeMap
+    };
+  });
+
+  return {
+    allRows,
+    masterSizes,
+    baseSizes: parsed.baseSizes || [],
+    styleCode: (parsed.styleCode || fallbackName).trim(),
+    buyerLabel: (parsed.buyerLabel || "PLM / CENTRIC SPEC").trim(),
+    anyGuidance: Boolean(parsed.hasGuidance),
+    anyLength: Boolean(parsed.hasLength),
+    engineUsed: `Gemini Vision (${model})`
+  };
+}
+
+/* ============================================================================
+   NATIVE SELECTABLE-TEXT EXTRACTOR (EXPRESS / CENTRIC PLM / WALMART / AMAZON)
+   ============================================================================ */
+function cleanText(items, isNumeric = false) {
+  if (!items.length) return "";
+  if (isNumeric) {
+    items.sort((a, b) => (Math.round(a.x * 10) - Math.round(b.x * 10)) || (b.y - a.y));
+    let out = [];
+    for (let i = 0; i < items.length; i++) {
+      let ch = items[i].str.replace(/\u2044/g, '/').trim();
+      if (!ch) continue;
+      if (i > 0) {
+        let prev = items[i - 1];
+        let prevEnd = prev.x + (prev.w || 4);
+        let dy = Math.abs(items[i].y - prev.y);
+        if (dy >= 2.5 && Math.abs(items[i].x - prev.x) < 4.5 && !ch.includes('/') && !prev.str.includes('/')) {
+          out.push('/');
+        } else if (items[i].x - prevEnd > 1.2 && !ch.startsWith('/') && !prev.str.endsWith('/') && !prev.str.endsWith('-')) {
+          out.push(' ');
+        }
+      }
+      out.push(ch);
+    }
+    return out.join('').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ').trim();
+  }
+  items.sort((a, b) => (Math.round(b.y / 4.5) - Math.round(a.y / 4.5)) || (a.x - b.x));
+  return items.map(i => i.str.trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+}
+
+function fracToFloat(s) {
+  if (!s) return null;
+  s = s.trim();
+  let m = s.match(/^(-?\d+)\s+(\d+)\/(\d+)$/);
+  if (m) {
+    let w = parseInt(m[1], 10), n = parseInt(m[2], 10), d = parseInt(m[3], 10);
+    return d ? w + (w < 0 ? -1 : 1) * (n / d) : null;
+  }
+  m = s.match(/^(-?\d+)\/(\d+)$/);
+  if (m) {
+    let d = parseInt(m[2], 10);
+    return d ? parseInt(m[1], 10) / d : null;
+  }
+  let num = Number(s);
+  return isNaN(num) ? null : num;
+}
+
+function detectTableLayout(tokens) {
+  const codeHeaders = tokens.filter(t => /^(POM(\s+Number)?|Dim)$/i.test(t.str.trim()));
+  const tolHeaders = tokens.filter(t => /^TOL(\s*[+-]|\s*\([+-]?\s*\))?$/i.test(t.str.trim()));
+
+  let headerY = null;
+  let isLeftPage = false;
+
+  if (codeHeaders.length >= 1 && tolHeaders.length >= 1) {
+    for (const p of codeHeaders) {
+      if (tolHeaders.some(t => Math.abs(t.y - p.y) < 10)) {
+        headerY = p.y;
+        isLeftPage = true;
+        break;
+      }
+    }
+  } else {
+    const pomsTitle = tokens.find(t => /^(POMs|Points of Measure)$/i.test(t.str.trim()));
+    if (pomsTitle) {
+      const below = tokens.filter(t => t.y < pomsTitle.y - 10 && t.y > pomsTitle.y - 45);
+      if (below.length) {
+        headerY = Math.max(...below.map(t => t.y));
+        isLeftPage = false;
+      }
+    }
+  }
+
+  if (headerY === null) return null;
+
+  const hdrTokens = tokens.filter(t => Math.abs(t.y - headerY) <= 8).sort((a, b) => a.x - b.x);
+  let fixedBounds = null;
+  let sizeStartX = 0;
+  let hasGuidance = false;
+  let hasLength = false;
+
+  if (isLeftPage) {
+    const pomHdrTok = hdrTokens.find(t => /^(POM(\s+Number)?|Dim)$/i.test(t.str.trim())) || hdrTokens[0];
+    const codeColX = pomHdrTok.x;
+
+    const descTok = hdrTokens.find(t => t.x > codeColX + 8 && /^(POM|Description)$/i.test(t.str.trim()));
+    const descX = descTok ? descTok.x : (codeColX + 32);
+
+    const guidanceTok = hdrTokens.find(t => /^POM(\s*Guidance)?$/i.test(t.str.trim()) && t.x > descX + 30);
+    const critTok = hdrTokens.find(t => /^Critical/i.test(t.str.trim()));
+    const hideTok = hdrTokens.find(t => /^Hide$/i.test(t.str.trim()));
+    const lengthTok = hdrTokens.find(t => /^Length$/i.test(t.str.trim()));
+    const tolToks = hdrTokens.filter(t => /^TOL/i.test(t.str.trim())).sort((a, b) => a.x - b.x);
+
+    const tolNegX = tolToks[0].x;
+    const tolPosX = tolToks.length > 1 ? tolToks[1].x : tolNegX + 28;
+    const tolPosEnd = tolToks.length > 1 ? (tolToks[1].x + tolToks[1].w + 6) : (tolPosX + 24);
+
+    hasGuidance = Boolean(guidanceTok);
+    hasLength = Boolean(lengthTok);
+
+    const guidanceX = guidanceTok ? guidanceTok.x : null;
+    const critX = critTok ? critTok.x : tolNegX;
+    const descEnd = guidanceX ? (guidanceX - 3) : (critX - 3);
+    const guidanceBounds = guidanceX ? [guidanceX - 3, critX - 3] : null;
+    const critBounds = critTok ? [critX - 3, tolNegX - 3] : null;
+
+    let lengthBounds = null;
+    if (lengthTok) {
+      const lenStart = hideTok ? (hideTok.x + hideTok.w + 2) : (lengthTok.x - 4);
+      const lenEnd = lengthTok.x + lengthTok.w + 8;
+      lengthBounds = [lenStart, lenEnd];
+      sizeStartX = lenEnd;
+    } else {
+      sizeStartX = hideTok ? (hideTok.x + hideTok.w + 6) : tolPosEnd;
+    }
+
+    fixedBounds = {
+      codeColX,
+      pomNum: [codeColX - 24, descX - 3],
+      desc: [descX - 3, descEnd],
+      guidance: guidanceBounds,
+      crit: critBounds,
+      tolNeg: [tolNegX - 3, tolPosX - 2],
+      tolPos: [tolPosX - 2, hideTok ? (hideTok.x - 2) : tolPosEnd],
+      length: lengthBounds
+    };
+  }
+
+  const rawSizeToks = hdrTokens.filter(t =>
+    t.x >= sizeStartX &&
+    !/^(Number|Measure|Video|Hide|Length|Guidance|\(-\)|\(\+\)|\)|\()$/i.test(t.str.trim())
+  );
+
+  const sizeCols = [];
+  for (let i = 0; i < rawSizeToks.length; i++) {
+    const t = rawSizeToks[i];
+    const prevX = i === 0 ? sizeStartX : (rawSizeToks[i - 1].cx + t.cx) / 2;
+    const nextX = i === rawSizeToks.length - 1 ? 9999 : (t.cx + rawSizeToks[i + 1].cx) / 2;
+    sizeCols.push({ label: t.str.trim(), xmin: prevX, xmax: nextX, cx: t.cx });
+  }
+
+  return { headerY, isLeftPage, hasGuidance, hasLength, fixedBounds, sizeCols };
+}
+
+function detectRowBands(tokens, layout, minY, maxY) {
+  const b = layout.fixedBounds;
+  const firstSizeX = layout.sizeCols[0]?.xmin || 200;
+
+  const tolToks = tokens.filter(t =>
+    t.cx >= b.tolNeg[0] && t.cx <= b.tolPos[1] &&
+    t.y >= minY && t.y <= maxY
+  );
+
+  const codeToks = tokens.filter(t =>
+    t.cx >= b.pomNum[0] && t.cx <= b.pomNum[1] &&
+    t.y >= minY && t.y <= maxY &&
+    /^[A-Z0-9]{1,6}(\.[0-9A-Z]+|-[0-9A-Z]*)?$/i.test(t.str.trim())
+  );
+
+  const rawYs = [
+    ...codeToks.map(t => t.y),
+    ...tolToks.map(t => t.y)
+  ].sort((a, b) => b - a);
+
+  const rowYs = [];
+  for (const y of rawYs) {
+    const hasSizeValues = tokens.some(t => t.cx >= firstSizeX && Math.abs(t.y - y) <= 7);
+    if (!hasSizeValues) continue;
+
+    if (!rowYs.length || (rowYs[rowYs.length - 1] - y) >= 9.5) {
+      rowYs.push(y);
+    }
+  }
+  return rowYs;
+}
+
+async function getPageTokens(pdf, pageNum) {
+  const pg = await pdf.getPage(pageNum);
+  const ct = await pg.getTextContent();
+  return ct.items.map(it => ({
+    str: it.str,
+    x: it.transform[4],
+    y: it.transform[5],
+    w: it.width || (it.str.length * 4.5),
+    cx: it.transform[4] + (it.width || (it.str.length * 4.5)) / 2
+  })).filter(t => t.str.trim().length > 0);
+}
+
+async function extractNativePDF(pdf, selectedPages, p1Tokens, fallbackName) {
+  const metaTokens = p1Tokens || await getPageTokens(pdf, 1);
+  const fullP1Text = metaTokens.map(t => t.str).join(' ');
+  let buyerLabel = "WALMART PRODUCTION";
+  if (/EXPRESS/i.test(fullP1Text)) buyerLabel = "EXPRESS PRODUCTION";
+  else if (/Amazon\s*-/i.test(fullP1Text)) buyerLabel = "AMAZON PRODUCTION";
+
+  let styleCode = fallbackName;
+  const styleChartTok = metaTokens.find(t => t.str.trim() === "Chart" || t.str.trim() === "Size Chart");
+  if (styleChartTok) {
+    const valToks = metaTokens.filter(t => Math.abs(t.y - styleChartTok.y) < 12 && t.x > styleChartTok.x + 25 && t.x < 280);
+    if (valToks.length) styleCode = cleanText(valToks);
+  } else if (/EXPRESS/i.test(fullP1Text)) {
+    const specTok = metaTokens.find(t => /Spec Number/i.test(t.str));
+    if (specTok) {
+      const valToks = metaTokens.filter(t => Math.abs(t.y - specTok.y) < 14 && t.x > specTok.x + 60 && t.x < 420);
+      if (valToks.length) styleCode = cleanText(valToks);
+    }
+  } else if (/Amazon\s*-/i.test(fullP1Text)) {
+    const topBanner = metaTokens.filter(t => t.y > 545 && t.x > 350 && t.x < 680);
+    if (topBanner.length) styleCode = cleanText(topBanner);
+  }
+
+  const baseTokHeader = metaTokens.find(t => t.str.trim() === "Base" || t.str.trim() === "Base Size");
+  let baseSizes = [];
+  if (baseTokHeader) {
+    const baseToks = metaTokens.filter(t =>
+      t.y < baseTokHeader.y - 12 &&
+      t.y > baseTokHeader.y - 45 &&
+      Math.abs(t.x - baseTokHeader.x) < 25 &&
+      !/^(Base|Size|Critical|POM|Number)$/i.test(t.str.trim())
+    );
+    baseSizes = [...new Set(baseToks.map(t => t.str.trim()))];
+  }
+
+  const masterSizes = [];
+  const allRows = [];
+  let pendingLeftRows = [];
+  let anyGuidance = false;
+  let anyLength = false;
+
+  for (const p of selectedPages) {
+    setStatus(`Extracting native vector table from PDF Page ${p}...`, '');
+    const tokens = (p === 1 && p1Tokens) ? p1Tokens : await getPageTokens(pdf, p);
+
+    const layout = detectTableLayout(tokens);
+    if (!layout) continue;
+    if (layout.hasGuidance) anyGuidance = true;
+    if (layout.hasLength) anyLength = true;
+
+    const footer = tokens.find(t => /^(Displaying|Express\s*-)/i.test(t.str.trim()) && t.y < layout.headerY);
+    const minY = footer ? footer.y + 8 : 35;
+    const maxY = layout.headerY - 12;
+
+    if (layout.isLeftPage) {
+      if (pendingLeftRows.length) {
+        allRows.push(...pendingLeftRows);
+        pendingLeftRows = [];
+      }
+
+      layout.sizeCols.forEach(sc => {
+        if (!masterSizes.includes(sc.label)) masterSizes.push(sc.label);
+      });
+
+      const b = layout.fixedBounds;
+      const rowYs = detectRowBands(tokens, layout, minY, maxY);
+      let lastParent = { pomNum: "", desc: "", guidance: "", crit: "", tolNeg: "", tolPos: "" };
+
+      for (let i = 0; i < rowYs.length; i++) {
+        const yTop = rowYs[i];
+        const yUpper = i === 0 ? maxY : (rowYs[i - 1] + yTop) / 2;
+        const yLower = (i + 1 < rowYs.length) ? (yTop + rowYs[i + 1]) / 2 : minY;
+
+        const rowToks = tokens.filter(t => t.y >= yLower && t.y <= yUpper);
+
+        const pomCandidate = rowToks
+          .filter(t => t.x >= b.codeColX - 24 && t.x <= b.codeColX + 20 && /^[A-Z]{1,3}-?\d{2,4}(?:\.\d+|-\d+)?$/i.test(t.str.trim()))
+          .sort((a, b) => a.x - b.x)[0];
+
+        let pomNum = "";
+        let descStartX = b.desc[0];
+        if (pomCandidate) {
+          pomNum = pomCandidate.str.trim();
+          descStartX = pomCandidate.x + Math.max(pomCandidate.w, pomNum.length * 5) + 4;
+        } else {
+          pomNum = cleanText(rowToks.filter(t => t.cx >= b.pomNum[0] && t.cx <= b.pomNum[1]), false)
+            .replace(/^[A-Z]\s+(?=[A-Z]{1,2}\d)/, '')
+            .trim();
+        }
+
+        let desc = cleanText(rowToks.filter(t => t.x >= descStartX && t.cx <= b.desc[1]), false);
+        let guidance = b.guidance ? cleanText(rowToks.filter(t => t.cx >= b.guidance[0] && t.cx <= b.guidance[1]), false) : "";
+        let crit = (b.crit && rowToks.some(t => t.cx >= b.crit[0] && t.cx <= b.crit[1])) ? "✓" : "";
+        let tolNeg = cleanText(rowToks.filter(t => t.cx >= b.tolNeg[0] && t.cx <= b.tolNeg[1]), true);
+        let tolPos = cleanText(rowToks.filter(t => t.cx >= b.tolPos[0] && t.cx <= b.tolPos[1]), true);
+        const lengthVal = b.length ? cleanText(rowToks.filter(t => t.cx >= b.length[0] && t.cx <= b.length[1]), false) : "";
+
+        if (!pomNum) {
+          const leadCode = desc.match(/^([A-Z]{1,3}-?\d{2,4}(?:\.\d+|-\d+)?)\s+(.+)$/);
+          if (leadCode) {
+            pomNum = leadCode[1];
+            desc = leadCode[2];
+          }
+        }
+
+        desc = desc.replace(/^(BACK POCKET|INNER JERCEY|FRONT POCKET)\s+/i, '').trim();
+
+        if (!pomNum && !desc && lengthVal && lastParent.pomNum) {
+          pomNum = lastParent.pomNum;
+          desc = lastParent.desc;
+          if (!guidance) guidance = lastParent.guidance;
+          if (!crit) crit = lastParent.crit;
+          if (!tolNeg) tolNeg = lastParent.tolNeg;
+          if (!tolPos) tolPos = lastParent.tolPos;
+        } else if (pomNum || desc) {
+          lastParent = { pomNum, desc, guidance, crit, tolNeg, tolPos };
+        }
+
+        if (p <= 2 && pomNum === "A-64" && desc.includes("ANKLE") && rowYs.length >= 2) {
+          if (i === 0) desc += " (ROLLED)";
+          if (i === 1 && !desc.includes("ROLLED")) desc += " (UNROLLED)";
+        }
+
+        const sizes = {};
+        for (const sc of layout.sizeCols) {
+          sizes[sc.label] = cleanText(rowToks.filter(t => t.cx >= sc.xmin && t.cx < sc.xmax), true);
+        }
+
+        pendingLeftRows.push({ yTop, pomNum, desc, guidance, crit, tolNeg, tolPos, lengthVal, sizes });
+      }
+    } else {
+      layout.sizeCols.forEach(sc => {
+        if (!masterSizes.includes(sc.label)) masterSizes.push(sc.label);
+      });
+
+      for (const r of pendingLeftRows) {
+        const rowToks = tokens.filter(t => Math.abs(t.y - r.yTop) <= 6);
+        for (const sc of layout.sizeCols) {
+          r.sizes[sc.label] = cleanText(rowToks.filter(t => t.cx >= sc.xmin && t.cx < sc.xmax), true);
+        }
+      }
+      allRows.push(...pendingLeftRows);
+      pendingLeftRows = [];
+    }
+  }
+
+  if (pendingLeftRows.length) allRows.push(...pendingLeftRows);
+  return { allRows, masterSizes, baseSizes, styleCode, buyerLabel, anyGuidance, anyLength, engineUsed: "Native Vector Text (Offline)" };
+}
+
+/* ============================================================================
+   MAIN ROUTER (SMART / ALWAYS GEMINI / ALWAYS LOCAL) + PREVIEW + EXCEL
+   ============================================================================ */
+async function handleFiles(files, fromClipboard = false) {
+  try {
+    reDownloadBtn.style.display = 'none';
+    pastePreview.classList.remove('show');
+
+    const primaryFile = files[0];
+    const fallbackName = primaryFile.name.replace(/\.[^.]+$/, '');
+    const allImages = files.every(f => f.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif)$/i.test(f.name));
+
+    let result;
+    let pageNote = '';
+
+    if (allImages) {
+      if (extractionMode === 'local') {
+        throw new Error('Always Local mode only supports selectable-text PDFs. Switch to "Smart" or "Always Gemini API" to extract images or screenshots.');
+      }
+
+      setStatus(`Preparing ${files.length} image(s) for Gemini Vision...`, 'ai');
+      const payloads = [];
+      for (const imgFile of files) {
+        payloads.push(await imageFileToPngPayload(imgFile));
+      }
+
+      pasteThumb.src = payloads[0].previewUrl;
+      pasteMeta.textContent = `${fromClipboard ? '📋 Pasted from Clipboard' : '🖼️ Image Input'}: ${primaryFile.name} (${payloads[0].width}×${payloads[0].height}px${files.length > 1 ? ` + ${files.length - 1} more` : ''})`;
+      pastePreview.classList.add('show');
+
+      result = await extractWithGeminiVision(payloads, fallbackName);
+    } else {
+      const pdfFile = files.find(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) || primaryFile;
+      const pdfBaseName = pdfFile.name.replace(/\.pdf$/i, '');
+      setStatus(`Opening "${pdfFile.name}"...`, '');
+
+      const buf = await pdfFile.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+
+      const selection = await askPdfPageSelection(pdfFile.name, pdf.numPages);
+      if (!selection) {
+        setStatus('PDF import cancelled.', '');
+        return;
+      }
+
+      const selectedPages = selection.pages;
+      pageNote = selection.rawSpec
+        ? ` [Pages: ${selectedPages.join(', ')}]`
+        : ` [All ${pdf.numPages} Pages]`;
+
+      const firstSelectedPage = selectedPages[0];
+      const firstTokens = await getPageTokens(pdf, firstSelectedPage);
+      const p1Tokens = firstSelectedPage === 1 ? firstTokens : null;
+
+      if (extractionMode === 'gemini') {
+        const pageImages = await renderPdfPagesAsImages(pdf, selectedPages, 2.6);
+        result = await extractWithGeminiVision(pageImages, pdfBaseName);
+      } else if (extractionMode === 'local') {
+        if (firstTokens.length <= 15) {
+          throw new Error('This PDF has no selectable vector text (it appears scanned or outlined). Switch to "Smart" or "Always Gemini API" to extract it.');
+        }
+        result = await extractNativePDF(pdf, selectedPages, p1Tokens, pdfBaseName);
+      } else {
+        // 'smart' (default): Try fast local vector extraction first; auto-fallback to Gemini Vision if scanned or merged
+        if (firstTokens.length > 15) {
+          result = await extractNativePDF(pdf, selectedPages, p1Tokens, pdfBaseName);
+          const hasMergedRows = result.allRows.some(r => /\s/.test(r.pomNum));
+          const hasApiKey = Boolean((localStorage.getItem('plm_gemini_api_key') || geminiKeyInput.value).trim());
+          if ((!result.allRows.length || hasMergedRows) && hasApiKey) {
+            const pageImages = await renderPdfPagesAsImages(pdf, selectedPages, 2.6);
+            result = await extractWithGeminiVision(pageImages, pdfBaseName);
+          }
+        } else {
+          const pageImages = await renderPdfPagesAsImages(pdf, selectedPages, 2.6);
+          result = await extractWithGeminiVision(pageImages, pdfBaseName);
+        }
+      }
+
+      result.pdfBaseName = pdfBaseName;
+    }
+
+    if (!result.allRows.length) throw new Error("No POM rows could be extracted from the selected page(s).");
+    if (!result.pdfBaseName) result.pdfBaseName = fallbackName;
+
+    lastWorkbookExport = result;
+    renderPreviewTable(result);
+    await generateExcel(
+      result.allRows, result.masterSizes, result.baseSizes,
+      result.styleCode, result.buyerLabel, result.anyGuidance, result.anyLength,
+      result.pdfBaseName
+    );
+
+    reDownloadBtn.style.display = 'inline-flex';
+    setStatus(
+      `Done!${pageNote} Extracted ${result.allRows.length} rows × ${result.masterSizes.length} sizes (${result.masterSizes[0]}–${result.masterSizes[result.masterSizes.length - 1]}) via ${result.engineUsed}.`,
+      'ok'
+    );
+  } catch (err) {
+    console.error(err);
+    setStatus("Error: " + err.message, 'err');
+  }
+}
+
+function renderPreviewTable(res) {
+  const wrap = document.getElementById('previewWrap');
+  const title = document.getElementById('previewTitle');
+  const badge = document.getElementById('engineBadge');
+  const tbl = document.getElementById('previewTable');
+
+  wrap.classList.add('show');
+  title.textContent = `${res.styleCode} (${res.allRows.length} POMs)`;
+  badge.textContent = `Engine: ${res.engineUsed}`;
+
+  const cols = ['POM #', 'Description'];
+  if (res.anyGuidance) cols.push('Guidance');
+  if (res.anyLength) cols.push('Length');
+  cols.push('Tol (-)', 'Tol (+)', ...res.masterSizes);
+
+  let html = '<thead><tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+  for (const r of res.allRows) {
+    html += '<tr>';
+    html += `<td><strong>${r.pomNum}</strong></td>`;
+    html += `<td class="left" title="${r.desc}">${r.desc}</td>`;
+    if (res.anyGuidance) html += `<td class="left">${r.guidance}</td>`;
+    if (res.anyLength) html += `<td>${r.lengthVal}</td>`;
+    html += `<td>${r.tolNeg}</td>`;
+    html += `<td>${r.tolPos}</td>`;
+    for (const s of res.masterSizes) {
+      html += `<td>${r.sizes[s] || ''}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  tbl.innerHTML = html;
+}
+
+async function generateExcel(rows, allSizes, baseSizes, styleCode, buyerLabel, includeGuidance, includeLength, pdfBaseName = '') {
+  const wb = new ExcelJS.Workbook();
+
+  const fixedCols = [
+    { header: includeGuidance ? "Dim / POM" : "POM #", key: "pomNum", width: 9, align: "center" },
+    { header: "Description", key: "desc", width: 34, align: "left" }
+  ];
+  if (includeGuidance) fixedCols.push({ header: "POM Guidance", key: "guidance", width: 20, align: "left" });
+  if (!includeGuidance) fixedCols.push({ header: "Crit", key: "crit", width: 5, align: "center" });
+  fixedCols.push({ header: "Tol (-)", key: "tolNeg", width: 6.5, align: "center" });
+  fixedCols.push({ header: "Tol (+)", key: "tolPos", width: 6.5, align: "center" });
+  if (includeLength) fixedCols.push({ header: "Length", key: "lengthVal", width: 9.5, align: "center" });
+
+  const headers = [...fixedCols.map(c => c.header), ...allSizes];
+  const freezeColCount = fixedCols.length;
+
+  const ws = wb.addWorksheet("One-Page Spec", {
+    views: [{ state: 'frozen', xSplit: freezeColCount, ySplit: 4 }],
+    pageSetup: { orientation: 'landscape', paperSize: 1, fitToPage: true, fitToWidth: 1, fitToHeight: 1 }
+  });
+
+  const lastColLetter = ws.getColumn(headers.length).letter;
+
+  ws.mergeCells(`A1:${lastColLetter}1`);
+  const titleCell = ws.getCell("A1");
+  titleCell.value = `${buyerLabel} — 1-PAGE GARMENT SPEC  |  ${styleCode}`;
+  titleCell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } };
+  titleCell.alignment = { vertical: 'middle', indent: 1 };
+  ws.getRow(1).height = 24;
+
+  ws.mergeCells(`A2:${lastColLetter}2`);
+  const subCell = ws.getCell("A2");
+  subCell.value = `Sizes: ${allSizes[0]} – ${allSizes[allSizes.length - 1]}   |   Base Size(s): ${baseSizes.join(', ') || 'See Tech Pack'}   |   Units: Inches (Fractions)`;
+  subCell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF1E293B' } };
+  subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDF2F7' } };
+  subCell.alignment = { vertical: 'middle', indent: 1 };
+  ws.getRow(2).height = 18;
+  ws.getRow(3).height = 6;
+
+  const hdrRow = ws.getRow(4);
+  hdrRow.height = 22;
+  headers.forEach((h, idx) => {
+    const cell = hdrRow.getCell(idx + 1);
+    const isBase = baseSizes.includes(h);
+    cell.value = h;
+    cell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: isBase ? 'FF1B365D' : 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: isBase ? 'FFFEF3C7' : 'FF2C5282' } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    cell.border = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} };
+  });
+
+  rows.forEach((r, rIdx) => {
+    const excelRow = ws.getRow(5 + rIdx);
+    excelRow.height = 19;
+    const fixedVals = fixedCols.map(fc => r[fc.key] || "");
+    const vals = [...fixedVals, ...allSizes.map(s => r.sizes[s] || "")];
+
+    vals.forEach((v, cIdx) => {
+      const cell = excelRow.getCell(cIdx + 1);
+      const h = headers[cIdx];
+      cell.value = String(v);
+      cell.numFmt = '@';
+      const isBase = baseSizes.includes(h);
+      const isLengthCol = includeLength && fixedCols[cIdx]?.key === "lengthVal" && v !== "";
+
+      if (isBase) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+        cell.font = { name: 'Calibri', size: 9, bold: true };
+      } else if (fixedCols[cIdx]?.key === "crit" && v === "✓") {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+        cell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF991B1B' } };
+      } else if (isLengthCol) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
+        cell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF0369A1' } };
+      } else {
+        if (rIdx % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        cell.font = { name: 'Calibri', size: 9, bold: (cIdx === 0) };
+      }
+
+      const align = cIdx < fixedCols.length ? fixedCols[cIdx].align : 'center';
+      cell.alignment = { horizontal: align, vertical: 'middle', wrapText: align === 'left' };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+      };
+    });
+  });
+
+  // Second Tab: Decimal Conversion for CAD Pattern Grading
+  const wsDec = wb.addWorksheet("Decimal Grade Table", {
+    views: [{ state: 'frozen', xSplit: freezeColCount, ySplit: 2 }],
+    pageSetup: { orientation: 'landscape', paperSize: 1, fitToPage: true, fitToWidth: 1, fitToHeight: 1 }
+  });
+  wsDec.mergeCells(`A1:${lastColLetter}1`);
+  wsDec.getCell("A1").value = `DECIMAL GRADE REFERENCE (3-DECIMAL INCHES FOR CAD)  |  ${styleCode}`;
+  wsDec.getCell("A1").font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+  wsDec.getCell("A1").fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B365D' } };
+  wsDec.getRow(1).height = 22;
+
+  const decHdr = wsDec.getRow(2);
+  decHdr.height = 20;
+  headers.forEach((h, idx) => {
+    const cell = decHdr.getCell(idx + 1);
+    const isBase = baseSizes.includes(h);
+    cell.value = h;
+    cell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: isBase ? 'FF1B365D' : 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: isBase ? 'FFFEF3C7' : 'FF2C5282' } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    cell.border = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} };
+  });
+
+  rows.forEach((r, rIdx) => {
+    const excelRow = wsDec.getRow(3 + rIdx);
+    excelRow.height = 18;
+    const fixedVals = fixedCols.map(fc => r[fc.key] || "");
+    const vals = [...fixedVals, ...allSizes.map(s => r.sizes[s] || "")];
+    vals.forEach((v, cIdx) => {
+      const cell = excelRow.getCell(cIdx + 1);
+      const h = headers[cIdx];
+      const fcKey = cIdx < fixedCols.length ? fixedCols[cIdx].key : "size";
+      if (fcKey === "tolNeg" || fcKey === "tolPos" || fcKey === "size") {
+        const num = fracToFloat(v);
+        if (num !== null) {
+          cell.value = num;
+          cell.numFmt = '0.000';
+        } else {
+          cell.value = String(v);
+        }
+      } else {
+        cell.value = String(v);
+      }
+      if (baseSizes.includes(h)) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+        cell.font = { name: 'Calibri', size: 9, bold: true };
+      } else {
+        cell.font = { name: 'Calibri', size: 9, bold: (cIdx === 0) };
+      }
+      const align = cIdx < fixedCols.length ? fixedCols[cIdx].align : 'center';
+      cell.alignment = { horizontal: align, vertical: 'middle' };
+      cell.border = { top: {style:'thin', color:{argb:'FFCBD5E1'}}, bottom: {style:'thin', color:{argb:'FFCBD5E1'}}, left: {style:'thin', color:{argb:'FFCBD5E1'}}, right: {style:'thin', color:{argb:'FFCBD5E1'}} };
+    });
+  });
+
+  [ws, wsDec].forEach(sheet => {
+    fixedCols.forEach((fc, i) => { sheet.getColumn(i + 1).width = fc.width; });
+    for (let c = fixedCols.length + 1; c <= headers.length; c++) {
+      sheet.getColumn(c).width = Math.max(7, headers[c - 1].length + 2);
+    }
+  });
+
+  const outBuf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([outBuf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const safeName = (pdfBaseName || styleCode || 'Spec').replace(/[\\/:*?"<>|]/g, '_').trim();
+  a.download = `${safeName}_1P spec.xlsx`;
+  a.click();
+}
+</script>
+</body>
+</html>

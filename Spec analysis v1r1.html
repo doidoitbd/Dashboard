@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Main Spec + Compare Spec Side-by-Side Aligner</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green-bg: rgba(16, 185, 129, 0.16);
+      --green-text: #34d399;
+      --yellow-bg: rgba(245, 158, 11, 0.2);
+      --yellow-text: #fbbf24;
+      --red-bg: rgba(239, 68, 68, 0.2);
+      --red-text: #f87171;
+
+      /* Dynamic Row Height & Font Variables */
+      --row-h: 24px;
+      --table-font: 12px;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    html, body {
+      margin: 0; padding: 0; height: 100vh; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column;
+    }
+
+    .app-shell {
+      display: flex; flex-direction: column; height: 100vh;
+      padding: 6px 8px; gap: 5px;
+    }
+
+    /* Ultra-compact Top Action & Title Strip */
+    .top-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+      padding: 4px 8px; gap: 6px; flex-shrink: 0;
+    }
+    .title-group { display: flex; align-items: center; gap: 8px; }
+    .title-group h1 { margin: 0; font-size: 0.92rem; font-weight: 700; color: #f1f5f9; }
+
+    .action-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .ctrl-chip {
+      display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: #cbd5e1;
+      background: #0f172a; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border);
+    }
+    .ctrl-chip select, .ctrl-chip input {
+      background: transparent; border: none; color: #38bdf8; font-weight: 600;
+      font-size: 0.74rem; padding: 1px 2px; outline: none;
+    }
+    .ctrl-chip select option { background: #0f172a; color: #f8fafc; }
+
+    .adj-btn {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+      padding: 0 6px; height: 18px; line-height: 16px; border-radius: 3px;
+      font-weight: 700; font-size: 0.75rem; cursor: pointer;
+    }
+    .adj-btn:hover { background: #3b82f6; color: white; border-color: #3b82f6; }
+    .adj-val { color: #38bdf8; font-weight: 700; min-width: 28px; text-align: center; font-size: 0.72rem; }
+
+    button.main-btn {
+      padding: 4px 10px; border: none; border-radius: 4px; font-weight: 600;
+      font-size: 0.76rem; cursor: pointer; transition: 0.12s; white-space: nowrap;
+    }
+    .btn-toggle { background: #334155; color: #e2e8f0; }
+    .btn-toggle:hover { background: #475569; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { background: #475569; opacity: 0.6; cursor: not-allowed; }
+    .btn-export { background: #10b981; color: #052e1f; }
+    .btn-export:hover { background: #059669; color: white; }
+    .btn-export:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+    .stats { display: flex; gap: 5px; font-size: 0.73rem; align-items: center; }
+    .badge { padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+    .b-green { background: var(--green-bg); color: var(--green-text); }
+    .b-yellow { background: var(--yellow-bg); color: var(--yellow-text); }
+    .b-red { background: var(--red-bg); color: var(--red-text); }
+    .b-blue { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+
+    /* Compact Collapsible File & Column Setup Bar */
+    .setup-panel {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-shrink: 0;
+    }
+    .setup-panel.collapsed { display: none; }
+
+    .drop-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 8px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .drop-card.loaded { border-color: #10b981; }
+    .file-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .file-row strong { font-size: 0.78rem; color: #e2e8f0; white-space: nowrap; }
+    input[type="file"] {
+      flex: 1; padding: 2px 5px; background: #0f172a; border: 1px solid var(--border);
+      border-radius: 4px; color: var(--text); font-size: 0.74rem; cursor: pointer;
+    }
+
+    .col-config {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    }
+    .col-config label { display: block; font-size: 0.66rem; color: var(--muted); margin-bottom: 1px; }
+    .col-config select {
+      width: 100%; padding: 2px 4px; background: #0f172a; color: var(--text);
+      border: 1px solid var(--border); border-radius: 4px; font-size: 0.74rem;
+    }
+
+    /* Maximized Table Container with Dynamic Row Height & Font */
+    .table-wrap {
+      flex: 1; min-height: 0;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+      overflow: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: var(--table-font); }
+    th {
+      position: sticky; top: 0; background: #0f172a; color: #cbd5e1;
+      text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border);
+      z-index: 2; white-space: nowrap; font-size: calc(var(--table-font) - 0.5px);
+    }
+    td {
+      padding: 1px 6px;
+      border-bottom: 1px solid #263244;
+      vertical-align: middle;
+      line-height: 1.15;
+      height: var(--row-h);
+      white-space: nowrap;
+    }
+    td.desc-cell {
+      max-width: 340px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    tr.row-high { background: rgba(16, 185, 129, 0.035); }
+    tr.row-med { background: rgba(245, 158, 11, 0.08); }
+    tr.row-low { background: rgba(239, 68, 68, 0.08); }
+    tr.row-unmatched-section td {
+      background: #1e1b4b; color: #c7d2fe; font-weight: 700; text-align: center;
+      padding: 3px 6px; border-top: 1px solid #6366f1; border-bottom: 1px solid #6366f1;
+    }
+    tr:hover { background: rgba(255, 255, 255, 0.05); }
+
+    .pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-weight: 700;
+      font-size: calc(var(--table-font) - 0.5px);
+      line-height: 1.25;
+      text-align: center;
+      min-width: 46px;
+    }
+    .pill-green { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .pill-blue { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+    .pill-yellow { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .pill-red { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .pill-muted { background: rgba(148, 163, 184, 0.1); color: #64748b; }
+
+    .override-select {
+      width: 100%; min-width: 240px; max-width: 420px;
+      height: calc(var(--row-h) - 4px);
+      min-height: 16px;
+      padding: 0 4px;
+      background: #0f172a; color: #f8fafc;
+      border: 1px solid var(--border); border-radius: 3px;
+      font-size: calc(var(--table-font) - 0.5px);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- COMPACT SINGLE-ROW TOOLBAR -->
+  <div class="top-bar">
+    <div class="title-group">
+      <h1>Main & Compare Spec Aligner</h1>
+      <button class="main-btn btn-toggle" id="toggleSetupBtn" title="Show or hide file setup">▲ Hide Setup</button>
+    </div>
+
+    <div class="action-group">
+      <!-- Row Height +/- Control -->
+      <div class="ctrl-chip" title="Adjust table row height">
+        <span>Row:</span>
+        <button type="button" class="adj-btn" id="rowDecBtn">−</button>
+        <span class="adj-val" id="rowValLabel">24px</span>
+        <button type="button" class="adj-btn" id="rowIncBtn">+</button>
+      </div>
+
+      <!-- Font Size +/- Control -->
+      <div class="ctrl-chip" title="Adjust table font size">
+        <span>Font:</span>
+        <button type="button" class="adj-btn" id="fontDecBtn">−</button>
+        <span class="adj-val" id="fontValLabel">12px</span>
+        <button type="button" class="adj-btn" id="fontIncBtn">+</button>
+      </div>
+
+      <div class="ctrl-chip">
+        <span>Gap Cols:</span>
+        <input type="number" id="blankColsInput" value="2" min="2" max="10" style="width:32px;" />
+      </div>
+
+      <div class="ctrl-chip">
+        <span>Filter:</span>
+        <select id="dropdownCriteria">
+          <option value="all">All POM (Compare Spec)</option>
+          <option value="unmatched">Only Unmatched</option>
+          <option value="partial">Partial (50%–79%)</option>
+        </select>
+      </div>
+
+      <button class="main-btn btn-primary" id="matchBtn" disabled>Match & Align</button>
+      <button class="main-btn btn-export" id="exportBtn" disabled>Export Excel (.xlsx)</button>
+    </div>
+
+    <div class="stats" id="statsBar" style="display:none;">
+      <span class="badge b-green" id="statOk">0 Diff: 0</span>
+      <span class="badge b-yellow" id="statPlus">+ Diff: 0</span>
+      <span class="badge b-red" id="statMinus">- Diff: 0</span>
+      <span class="badge b-blue" id="statExtra">Extra Compare: 0</span>
+    </div>
+  </div>
+
+  <!-- COMPACT COLLAPSIBLE SETUP PANEL -->
+  <div class="setup-panel" id="setupPanel">
+    <!-- LEFT: MAIN SPEC -->
+    <div class="drop-card" id="refCard">
+      <div class="file-row">
+        <strong>1. Main spec:</strong>
+        <input type="file" id="refFile" accept=".xlsx,.xls,.csv" />
+      </div>
+      <div class="col-config" id="refConfig" style="display:none;">
+        <div><label>Sheet</label><select id="refSheet"></select></div>
+        <div><label>POM # Col</label><select id="refPomCol"></select></div>
+        <div><label>POM Name Col</label><select id="refDescCol"></select></div>
+        <div><label>Main Meas.</label><select id="refMeasCol"></select></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: COMPARE SPEC -->
+    <div class="drop-card" id="buyerCard">
+      <div class="file-row">
+        <strong>2. Compare spec:</strong>
+        <input type="file" id="buyerFile" accept=".xlsx,.xls,.csv" />
+      </div>
+      <div class="col-config" id="buyerConfig" style="display:none;">
+        <div><label>Sheet</label><select id="buyerSheet"></select></div>
+        <div><label>POM # Col</label><select id="buyerPomCol"></select></div>
+        <div><label>POM Name Col</label><select id="buyerDescCol"></select></div>
+        <div><label>Compare Meas.</label><select id="buyerMeasCol"></select></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAXIMIZED TABLE VIEWPORT -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:42px;">Row</th>
+          <th style="width:76px;">Main POM</th>
+          <th>Main Spec Description</th>
+          <th>Compare Spec POM (Original Text — Dropdown Override)</th>
+          <th style="width:78px; text-align:center;">Score (R)</th>
+          <th style="width:88px; text-align:center;" id="thRefMeas">Main</th>
+          <th style="width:94px; text-align:center;" id="thBuyerMeas">Compare</th>
+          <th style="width:82px; text-align:center;">Difference</th>
+        </tr>
+      </thead>
+      <tbody id="resultBody">
+        <tr>
+          <td colspan="8" style="text-align:center; padding:24px; color:#64748b;">
+            Upload both Excel files above and click <strong>Match & Align</strong>.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  let refWorkbook = null, buyerWorkbook = null;
+  let refParsed = null, buyerParsed = null;
+  let alignmentPlan = [];
+  let cachedBuyerRows = [];
+
+  // Dynamic Row Height & Font Adjustment Controls
+  let currentRowHeight = 24;
+  let currentFontSize = 12;
+
+  function applyDisplayMetrics() {
+    document.documentElement.style.setProperty("--row-h", `${currentRowHeight}px`);
+    document.documentElement.style.setProperty("--table-font", `${currentFontSize}px`);
+    document.getElementById("rowValLabel").textContent = `${currentRowHeight}px`;
+    document.getElementById("fontValLabel").textContent = `${currentFontSize}px`;
+  }
+
+  document.getElementById("rowDecBtn").addEventListener("click", () => {
+    currentRowHeight = Math.max(18, currentRowHeight - 2);
+    applyDisplayMetrics();
+  });
+  document.getElementById("rowIncBtn").addEventListener("click", () => {
+    currentRowHeight = Math.min(44, currentRowHeight + 2);
+    applyDisplayMetrics();
+  });
+
+  document.getElementById("fontDecBtn").addEventListener("click", () => {
+    currentFontSize = Math.max(10, currentFontSize - 1);
+    applyDisplayMetrics();
+  });
+  document.getElementById("fontIncBtn").addEventListener("click", () => {
+    currentFontSize = Math.min(16, currentFontSize + 1);
+    applyDisplayMetrics();
+  });
+
+  // Toggle Setup Panel
+  const setupPanel = document.getElementById("setupPanel");
+  const toggleSetupBtn = document.getElementById("toggleSetupBtn");
+  toggleSetupBtn.addEventListener("click", () => {
+    const isCollapsed = setupPanel.classList.toggle("collapsed");
+    toggleSetupBtn.textContent = isCollapsed ? "▼ Show Setup" : "▲ Hide Setup";
+  });
+
+  const GARMENT_SYNONYMS = {
+    "cf": "center front",
+    "cb": "center back",
+    "posion": "position",
+    "positon": "position",
+    "hight": "height",
+    "leangth": "length",
+    "lgth": "length",
+    "lth": "length",
+    "len": "length",
+    "wdth": "width",
+    "wth": "width",
+    "wb": "waistband",
+    "w/b": "waistband",
+    "waist": "waist",
+    "frt": "front",
+    "bk": "back",
+    "pkt": "pocket",
+    "ss": "side seam",
+    "fm": "from",
+    "msmt": "measurement",
+    "btm": "bottom",
+    "slv": "sleeve",
+    "ah": "armhole",
+    "a/h": "armhole",
+    "shldr": "shoulder",
+    "nk": "neck",
+    "swp": "sweep"
+  };
+
+  const STOP_WORDS = new Set([
+    "measured", "measure", "flat", "total", "edge", "of", "the",
+    "in", "on", "with", "without", "all", "around", "incl", "including", "excl"
+  ]);
+
+  function normalizeText(str) {
+    if (str === null || str === undefined) return "";
+    let clean = String(str).toLowerCase()
+      .replace(/["'’`()\[\],.:;_–—-]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    let tokens = clean.split(" ").map(tok => GARMENT_SYNONYMS[tok] || tok);
+    return tokens.join(" ").replace(/\s+/g, " ").trim();
+  }
+
+  function getTokens(str) {
+    return normalizeText(str).split(" ").filter(t => t.length > 0 && !STOP_WORDS.has(t));
+  }
+
+  function diceSimilarity(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    if (a.length < 2 || b.length < 2) return 0;
+    const bigramsA = new Map();
+    for (let i = 0; i < a.length - 1; i++) {
+      const bg = a.substring(i, i + 2);
+      bigramsA.set(bg, (bigramsA.get(bg) || 0) + 1);
+    }
+    let intersection = 0;
+    for (let i = 0; i < b.length - 1; i++) {
+      const bg = b.substring(i, i + 2);
+      const count = bigramsA.get(bg) || 0;
+      if (count > 0) {
+        bigramsA.set(bg, count - 1);
+        intersection++;
+      }
+    }
+    return (2.0 * intersection) / (a.length + b.length - 2);
+  }
+
+  function computeMatchScore(refDesc, refPom, buyerDesc, buyerPom) {
+    const normA = normalizeText(refDesc);
+    const normB = normalizeText(buyerDesc);
+    if (!normA || !normB) return 0;
+    if (normA === normB) return 100;
+
+    const tokA = getTokens(refDesc);
+    const tokB = getTokens(buyerDesc);
+    if (tokA.length === 0 || tokB.length === 0) return Math.round(diceSimilarity(normA, normB) * 100);
+
+    let matchedWeight = 0;
+    for (const tA of tokA) {
+      let bestTokScore = 0;
+      for (const tB of tokB) {
+        if (tA === tB) { bestTokScore = 1; break; }
+        const sim = diceSimilarity(tA, tB);
+        if (sim > 0.78 && sim > bestTokScore) bestTokScore = sim;
+      }
+      matchedWeight += bestTokScore;
+    }
+
+    const recall = matchedWeight / tokA.length;
+    const precision = matchedWeight / tokB.length;
+    const f1 = (recall + precision) > 0 ? (2 * recall * precision) / (recall + precision) : 0;
+    const charSim = diceSimilarity(normA, normB);
+
+    let score = (f1 * 0.75 + charSim * 0.25) * 100;
+
+    const pA = String(refPom || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const pB = String(buyerPom || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (pA && pB && pA === pB) {
+      score = Math.min(100, score + 8);
+    }
+
+    return Math.round(score);
+  }
+
+  function parseRawGrid(worksheet) {
+    const grid = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+    let headerIdx = 0;
+    let bestScore = -1;
+
+    for (let i = 0; i < Math.min(15, grid.length); i++) {
+      const rowStr = grid[i].join(" ").toLowerCase();
+      let score = 0;
+      if (rowStr.includes("pom")) score += 5;
+      if (rowStr.includes("name") || rowStr.includes("description") || rowStr.includes("point")) score += 4;
+      if (rowStr.includes("tol")) score += 3;
+      if (score > bestScore) {
+        bestScore = score;
+        headerIdx = i;
+      }
+    }
+
+    const maxCols = grid.reduce((m, r) => Math.max(m, r.length), 0);
+    const colOptions = [];
+    for (let c = 0; c < maxCols; c++) {
+      const colLetter = XLSX.utils.encode_col(c);
+      const headerLabel = String(grid[headerIdx]?.[c] || "").trim();
+      colOptions.push({
+        index: c,
+        headerLabel,
+        label: headerLabel ? `Col ${colLetter}: ${headerLabel}` : `Col ${colLetter}`
+      });
+    }
+
+    return { grid, headerIdx, maxCols, colOptions };
+  }
+
+  function populateColSelect(selectEl, colOptions, preferredKeywords = [], fallbackIdx = 0) {
+    selectEl.innerHTML = "";
+    let chosen = fallbackIdx;
+    let found = false;
+    colOptions.forEach((opt, i) => {
+      const o = document.createElement("option");
+      o.value = opt.index;
+      o.textContent = opt.label;
+      selectEl.appendChild(o);
+      const low = opt.headerLabel.toLowerCase();
+      if (!found && low && preferredKeywords.some(k => low === k || low.includes(k))) {
+        chosen = i;
+        found = true;
+      }
+    });
+    selectEl.selectedIndex = Math.min(chosen, colOptions.length - 1);
+  }
+
+  function handleFileUpload(file, isRef) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: "array" });
+
+      if (isRef) {
+        refWorkbook = wb;
+        document.getElementById("refCard").classList.add("loaded");
+        document.getElementById("refConfig").style.display = "grid";
+        const sSel = document.getElementById("refSheet");
+        sSel.innerHTML = wb.SheetNames.map(n => `<option value="${n}">${n}</option>`).join("");
+        loadRefSheet();
+      } else {
+        buyerWorkbook = wb;
+        document.getElementById("buyerCard").classList.add("loaded");
+        document.getElementById("buyerConfig").style.display = "grid";
+        const sSel = document.getElementById("buyerSheet");
+        sSel.innerHTML = wb.SheetNames.map(n => `<option value="${n}">${n}</option>`).join("");
+        loadBuyerSheet();
+      }
+      document.getElementById("matchBtn").disabled = !(refWorkbook && buyerWorkbook);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function loadRefSheet() {
+    const sheetName = document.getElementById("refSheet").value;
+    refParsed = parseRawGrid(refWorkbook.Sheets[sheetName]);
+    populateColSelect(document.getElementById("refPomCol"), refParsed.colOptions, ["pom"], 0);
+    populateColSelect(document.getElementById("refDescCol"), refParsed.colOptions, ["name", "desc", "point"], 1);
+    populateColSelect(
+      document.getElementById("refMeasCol"),
+      refParsed.colOptions,
+      ["10", "12", "m", "8", "base", "sample"],
+      Math.max(0, refParsed.colOptions.length - 1)
+    );
+  }
+
+  function loadBuyerSheet() {
+    const sheetName = document.getElementById("buyerSheet").value;
+    buyerParsed = parseRawGrid(buyerWorkbook.Sheets[sheetName]);
+    populateColSelect(document.getElementById("buyerPomCol"), buyerParsed.colOptions, ["pom"], 0);
+    populateColSelect(document.getElementById("buyerDescCol"), buyerParsed.colOptions, ["name", "desc", "point"], 1);
+    populateColSelect(
+      document.getElementById("buyerMeasCol"),
+      buyerParsed.colOptions,
+      ["10", "12", "m", "8", "base", "spec", "sample"],
+      Math.max(0, buyerParsed.colOptions.length - 1)
+    );
+  }
+
+  document.getElementById("refFile").addEventListener("change", (e) => e.target.files[0] && handleFileUpload(e.target.files[0], true));
+  document.getElementById("buyerFile").addEventListener("change", (e) => e.target.files[0] && handleFileUpload(e.target.files[0], false));
+  document.getElementById("refSheet").addEventListener("change", loadRefSheet);
+  document.getElementById("buyerSheet").addEventListener("change", loadBuyerSheet);
+
+  document.getElementById("refMeasCol").addEventListener("change", () => {
+    if (alignmentPlan.length > 0) renderPreviewTable(cachedBuyerRows);
+  });
+  document.getElementById("buyerMeasCol").addEventListener("change", () => {
+    if (alignmentPlan.length > 0) renderPreviewTable(cachedBuyerRows);
+  });
+  document.getElementById("dropdownCriteria").addEventListener("change", () => {
+    if (alignmentPlan.length > 0) renderPreviewTable(cachedBuyerRows);
+  });
+
+  function getBuyerDataRows() {
+    const bPomCol = parseInt(document.getElementById("buyerPomCol").value, 10);
+    const bDescCol = parseInt(document.getElementById("buyerDescCol").value, 10);
+    const rows = [];
+    for (let r = buyerParsed.headerIdx + 1; r < buyerParsed.grid.length; r++) {
+      const row = buyerParsed.grid[r];
+      const pom = String(row[bPomCol] ?? "").trim();
+      const desc = String(row[bDescCol] ?? "").trim();
+      if (!pom && !desc) continue;
+      rows.push({ gridRowIdx: r, row, pom, desc });
+    }
+    return rows;
+  }
+
+  function formatMeasValue(val) {
+    if (val === "" || val === null || val === undefined) return "—";
+    const num = Number(val);
+    if (!isNaN(num) && String(val).trim() !== "") {
+      return Number.isInteger(num) ? String(num) : String(parseFloat(num.toFixed(4)));
+    }
+    return String(val).trim();
+  }
+
+  function calculateSpecDiff(refValRaw, buyerValRaw, isMatched) {
+    if (!isMatched) return { text: "—", excelVal: "—", status: "none" };
+    if (refValRaw === "" || refValRaw === null || refValRaw === undefined ||
+        buyerValRaw === "" || buyerValRaw === null || buyerValRaw === undefined) {
+      return { text: "—", excelVal: "—", status: "none" };
+    }
+    const nRef = Number(refValRaw);
+    const nBuy = Number(buyerValRaw);
+    if (isNaN(nRef) || isNaN(nBuy)) {
+      return String(refValRaw).trim() === String(buyerValRaw).trim()
+        ? { text: "0", excelVal: 0, status: "ok" }
+        : { text: "Check", excelVal: "Check", status: "plus" };
+    }
+
+    const diff = parseFloat((nBuy - nRef).toFixed(4));
+    if (Math.abs(diff) < 0.0001) {
+      return { text: "0", excelVal: 0, status: "ok" };
+    } else if (diff > 0) {
+      return { text: `+${diff}`, excelVal: `+${diff}`, status: "plus" };
+    } else {
+      return { text: `${diff}`, excelVal: diff, status: "minus" };
+    }
+  }
+
+  document.getElementById("matchBtn").addEventListener("click", () => {
+    const rPomCol = parseInt(document.getElementById("refPomCol").value, 10);
+    const rDescCol = parseInt(document.getElementById("refDescCol").value, 10);
+
+    cachedBuyerRows = getBuyerDataRows();
+    const refDataRows = [];
+
+    for (let r = refParsed.headerIdx + 1; r < refParsed.grid.length; r++) {
+      const row = refParsed.grid[r];
+      const pom = String(row[rPomCol] ?? "").trim();
+      const desc = String(row[rDescCol] ?? "").trim();
+      if (!pom && !desc) continue;
+      refDataRows.push({ gridRowIdx: r, row, pom, desc });
+    }
+
+    const candidates = [];
+    const rowScoresMap = refDataRows.map((rItem, rIdx) => {
+      return cachedBuyerRows.map((bItem, bIdx) => {
+        const score = computeMatchScore(rItem.desc, rItem.pom, bItem.desc, bItem.pom);
+        if (score >= 45) {
+          candidates.push({ rIdx, bIdx, score });
+        }
+        return { bIdx, score };
+      });
+    });
+
+    candidates.sort((a, b) => b.score - a.score);
+
+    const assignedRef = new Map();
+    const usedBuyer = new Set();
+
+    for (const cand of candidates) {
+      if (!assignedRef.has(cand.rIdx) && !usedBuyer.has(cand.bIdx)) {
+        assignedRef.set(cand.rIdx, { bIdx: cand.bIdx, score: cand.score });
+        usedBuyer.add(cand.bIdx);
+      }
+    }
+
+    alignmentPlan = refDataRows.map((rItem, rIdx) => {
+      const match = assignedRef.get(rIdx);
+      return {
+        refGridRowIdx: rItem.gridRowIdx,
+        refRow: rItem.row,
+        refPom: rItem.pom,
+        refDesc: rItem.desc,
+        buyerDataIdx: match ? match.bIdx : -1,
+        score: match ? match.score : 0,
+        allPairScores: rowScoresMap[rIdx]
+      };
+    });
+
+    renderPreviewTable(cachedBuyerRows);
+    document.getElementById("exportBtn").disabled = false;
+  });
+
+  function renderPreviewTable(buyerDataRows) {
+    const tbody = document.getElementById("resultBody");
+    tbody.innerHTML = "";
+
+    const rMeasCol = parseInt(document.getElementById("refMeasCol").value, 10);
+    const bMeasCol = parseInt(document.getElementById("buyerMeasCol").value, 10);
+    const filterCriteria = document.getElementById("dropdownCriteria").value;
+
+    const refColInfo = refParsed.colOptions[rMeasCol];
+    const buyerColInfo = buyerParsed.colOptions[bMeasCol];
+    document.getElementById("thRefMeas").textContent = refColInfo ? `Main (${refColInfo.headerLabel || XLSX.utils.encode_col(rMeasCol)})` : "Main";
+    document.getElementById("thBuyerMeas").textContent = buyerColInfo ? `Compare (${buyerColInfo.headerLabel || XLSX.utils.encode_col(bMeasCol)})` : "Compare";
+
+    let okCount = 0, plusCount = 0, minusCount = 0;
+    const usedBuyerIndices = new Set();
+
+    alignmentPlan.forEach(item => {
+      if (item.buyerDataIdx !== -1) usedBuyerIndices.add(item.buyerDataIdx);
+    });
+
+    alignmentPlan.forEach((item, idx) => {
+      let rowClass = "row-low", scorePillClass = "pill-red";
+      if (item.score >= 80 && item.buyerDataIdx !== -1) {
+        rowClass = "row-high"; scorePillClass = "pill-green";
+      } else if (item.score >= 50 && item.buyerDataIdx !== -1) {
+        rowClass = "row-med"; scorePillClass = "pill-yellow";
+      }
+
+      const tr = document.createElement("tr");
+      tr.className = rowClass;
+
+      const isMatched = item.buyerDataIdx !== -1;
+      const refMeasRaw = item.refRow[rMeasCol];
+      const refMeasDisplay = formatMeasValue(refMeasRaw);
+
+      const buyerMeasRaw = isMatched ? buyerDataRows[item.buyerDataIdx].row[bMeasCol] : "";
+      const buyerMeasDisplay = isMatched ? formatMeasValue(buyerMeasRaw) : "—";
+
+      const diffObj = calculateSpecDiff(refMeasRaw, buyerMeasRaw, isMatched);
+      let diffPillClass = "pill-muted";
+      if (diffObj.status === "ok") { diffPillClass = "pill-green"; okCount++; }
+      else if (diffObj.status === "plus") { diffPillClass = "pill-yellow"; plusCount++; }
+      else if (diffObj.status === "minus") { diffPillClass = "pill-red"; minusCount++; }
+
+      const select = document.createElement("select");
+      select.className = "override-select";
+
+      const noneOpt = document.createElement("option");
+      noneOpt.value = -1;
+      noneOpt.textContent = "-- No Match / Leave Blank --";
+      if (!isMatched) noneOpt.selected = true;
+      select.appendChild(noneOpt);
+
+      let candidateIndices = [];
+      if (filterCriteria === "all") {
+        candidateIndices = buyerDataRows.map((_, bIdx) => bIdx);
+      } else if (filterCriteria === "unmatched") {
+        candidateIndices = buyerDataRows
+          .map((_, bIdx) => bIdx)
+          .filter(bIdx => !usedBuyerIndices.has(bIdx) || bIdx === item.buyerDataIdx);
+      } else if (filterCriteria === "partial") {
+        const partialList = item.allPairScores
+          .filter(p => p.score >= 50 && p.score < 80)
+          .sort((a, b) => b.score - a.score)
+          .map(p => p.bIdx);
+
+        if (isMatched && !partialList.includes(item.buyerDataIdx)) {
+          candidateIndices = [item.buyerDataIdx, ...partialList];
+        } else {
+          candidateIndices = partialList;
+        }
+      }
+
+      if (candidateIndices.length === 0 && filterCriteria !== "all") {
+        const emptyHint = document.createElement("option");
+        emptyHint.disabled = true;
+        emptyHint.textContent = filterCriteria === "partial"
+          ? "(No 50%–79% partial matches for this row)"
+          : "(No unmatched POMs remaining)";
+        select.appendChild(emptyHint);
+      }
+
+      candidateIndices.forEach(bIdx => {
+        const b = buyerDataRows[bIdx];
+        const pairScore = item.allPairScores[bIdx]?.score ?? 0;
+        const bVal = formatMeasValue(b.row[bMeasCol]);
+        const opt = document.createElement("option");
+        opt.value = bIdx;
+        opt.textContent = `${b.pom ? b.pom + " | " : ""}${b.desc} [Val: ${bVal}] (${pairScore}%)`;
+        if (bIdx === item.buyerDataIdx) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      select.addEventListener("change", (e) => {
+        const chosen = parseInt(e.target.value, 10);
+        alignmentPlan[idx].buyerDataIdx = chosen;
+        alignmentPlan[idx].score = chosen === -1 ? 0 : 100;
+        renderPreviewTable(buyerDataRows);
+      });
+
+      tr.innerHTML = `
+        <td>${item.refGridRowIdx + 1}</td>
+        <td><strong>${item.refPom}</strong></td>
+        <td class="desc-cell" title="${item.refDesc.replace(/"/g, '&quot;')}">${item.refDesc}</td>
+        <td class="dd-cell"></td>
+        <td style="text-align:center;"><span class="pill ${scorePillClass}">${item.score}%</span></td>
+        <td style="text-align:center;"><span class="pill pill-green">${refMeasDisplay}</span></td>
+        <td style="text-align:center;"><span class="pill pill-blue">${buyerMeasDisplay}</span></td>
+        <td style="text-align:center;"><span class="pill ${diffPillClass}">${diffObj.text}</span></td>
+      `;
+      tr.querySelector(".dd-cell").appendChild(select);
+      tbody.appendChild(tr);
+    });
+
+    const unmatchedBaseRows = buyerDataRows.filter((_, bIdx) => !usedBuyerIndices.has(bIdx));
+
+    if (unmatchedBaseRows.length > 0) {
+      const sepTr = document.createElement("tr");
+      sepTr.className = "row-unmatched-section";
+      sepTr.innerHTML = `<td colspan="8">▼ Unmatched Compare Spec Rows (${unmatchedBaseRows.length}) — Appended below Main Spec with "Extra" in Score Col ▼</td>`;
+      tbody.appendChild(sepTr);
+
+      unmatchedBaseRows.forEach((b) => {
+        const uTr = document.createElement("tr");
+        uTr.className = "row-low";
+        const bVal = formatMeasValue(b.row[bMeasCol]);
+        uTr.innerHTML = `
+          <td>Bottom</td>
+          <td style="color:#94a3b8;">—</td>
+          <td style="color:#f87171; font-style:italic;">Unmatched from Compare Spec</td>
+          <td class="desc-cell" title="${b.desc.replace(/"/g, '&quot;')}"><strong>${b.pom ? b.pom + " | " : ""}</strong>${b.desc}</td>
+          <td style="text-align:center;"><span class="pill pill-red">Extra</span></td>
+          <td style="text-align:center;"><span class="pill pill-muted">—</span></td>
+          <td style="text-align:center;"><span class="pill pill-blue">${bVal}</span></td>
+          <td style="text-align:center;"><span class="pill pill-muted">—</span></td>
+        `;
+        tbody.appendChild(uTr);
+      });
+    }
+
+    document.getElementById("statsBar").style.display = "flex";
+    document.getElementById("statOk").textContent = `0 Diff: ${okCount}`;
+    document.getElementById("statPlus").textContent = `+ Diff: ${plusCount}`;
+    document.getElementById("statMinus").textContent = `- Diff: ${minusCount}`;
+    document.getElementById("statExtra").textContent = `Extra Compare: ${unmatchedBaseRows.length}`;
+  }
+
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const gapCols = Math.max(2, parseInt(document.getElementById("blankColsInput").value, 10) || 2);
+    const buyerDataRows = cachedBuyerRows;
+    const rMeasCol = parseInt(document.getElementById("refMeasCol").value, 10);
+    const bMeasCol = parseInt(document.getElementById("buyerMeasCol").value, 10);
+
+    let refLastCol = 0;
+    refParsed.grid.forEach(row => {
+      for (let c = row.length - 1; c >= 0; c--) {
+        if (String(row[c] ?? "").trim() !== "") {
+          if (c > refLastCol) refLastCol = c;
+          break;
+        }
+      }
+    });
+
+    const baseStartCol = refLastCol + gapCols + 1;
+    const scoreColIdx = baseStartCol - 1;
+    const diffColIdx = baseStartCol - 2;
+
+    const matchByGridRow = new Map();
+    const usedBuyerIndices = new Set();
+
+    alignmentPlan.forEach(item => {
+      const isMatched = item.buyerDataIdx !== -1;
+      const bRow = isMatched ? buyerDataRows[item.buyerDataIdx].row : null;
+      const diffObj = calculateSpecDiff(
+        item.refRow[rMeasCol],
+        isMatched ? bRow[bMeasCol] : "",
+        isMatched
+      );
+      matchByGridRow.set(item.refGridRowIdx, {
+        buyerRow: bRow,
+        score: item.score,
+        isMatched,
+        diffObj
+      });
+      if (isMatched) usedBuyerIndices.add(item.buyerDataIdx);
+    });
+
+    const cellDiffStyles = [];
+
+    const outputGrid = refParsed.grid.map((rRow, rIdx) => {
+      const newRow = [];
+      for (let c = 0; c <= refLastCol; c++) {
+        newRow[c] = rRow[c] !== undefined ? rRow[c] : "";
+      }
+      for (let g = 0; g < gapCols; g++) {
+        newRow[refLastCol + 1 + g] = "";
+      }
+
+      if (rIdx === refParsed.headerIdx) {
+        newRow[diffColIdx] = "Difference";
+        newRow[scoreColIdx] = "Match %";
+        const bHeader = buyerParsed.grid[buyerParsed.headerIdx] || [];
+        bHeader.forEach((val, bColIdx) => {
+          newRow[baseStartCol + bColIdx] = val;
+        });
+      } else if (matchByGridRow.has(rIdx)) {
+        const info = matchByGridRow.get(rIdx);
+        newRow[diffColIdx] = info.diffObj.excelVal;
+        newRow[scoreColIdx] = info.isMatched ? `${info.score}%` : "No Match";
+        if (info.diffObj.status !== "none") {
+          cellDiffStyles.push({ r: rIdx, c: diffColIdx, status: info.diffObj.status });
+        }
+        if (info.buyerRow) {
+          info.buyerRow.forEach((val, bColIdx) => {
+            newRow[baseStartCol + bColIdx] = val;
+          });
+        }
+      }
+
+      return newRow;
+    });
+
+    const unmatchedBaseRows = buyerDataRows.filter((_, bIdx) => !usedBuyerIndices.has(bIdx));
+
+    if (unmatchedBaseRows.length > 0) {
+      outputGrid.push([]);
+
+      unmatchedBaseRows.forEach(uItem => {
+        const extraRow = new Array(baseStartCol).fill("");
+        extraRow[1] = "UNMATCHED COMPARE SPEC ROW";
+        extraRow[diffColIdx] = "—";
+        extraRow[scoreColIdx] = "Extra";
+        uItem.row.forEach((val, bColIdx) => {
+          extraRow[baseStartCol + bColIdx] = val;
+        });
+        outputGrid.push(extraRow);
+      });
+    }
+
+    const newWs = XLSX.utils.aoa_to_sheet(outputGrid);
+    newWs["!rows"] = outputGrid.map(() => ({ hpt: 18 }));
+
+    const EXCEL_STYLES = {
+      ok: {
+        fill: { patternType: "solid", fgColor: { rgb: "C6EFCE" } },
+        font: { color: { rgb: "006100" }, bold: true },
+        alignment: { horizontal: "center" }
+      },
+      plus: {
+        fill: { patternType: "solid", fgColor: { rgb: "FFEB9C" } },
+        font: { color: { rgb: "9C6500" }, bold: true },
+        alignment: { horizontal: "center" }
+      },
+      minus: {
+        fill: { patternType: "solid", fgColor: { rgb: "FFC7CE" } },
+        font: { color: { rgb: "9C0006" }, bold: true },
+        alignment: { horizontal: "center" }
+      }
+    };
+
+    cellDiffStyles.forEach(({ r, c, status }) => {
+      const cellAddr = XLSX.utils.encode_cell({ r, c });
+      if (newWs[cellAddr] && EXCEL_STYLES[status]) {
+        newWs[cellAddr].s = EXCEL_STYLES[status];
+      }
+    });
+
+    const newWb = XLSX.utils.book_new();
+    const sheetName = document.getElementById("refSheet").value || "Aligned_Main_Spec";
+    XLSX.utils.book_append_sheet(newWb, newWs, sheetName);
+
+    const refFileName = document.getElementById("refFile").files[0]?.name || "Main_Spec.xlsx";
+    const outName = refFileName.replace(/\.xlsx?$/i, "") + "_Aligned.xlsx";
+    XLSX.writeFile(newWb, outName);
+  });
+</script>
+</body>
+</html>
