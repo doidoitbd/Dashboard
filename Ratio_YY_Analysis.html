@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ratio & YY Analyzer +  Ratio Compiler</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --purple: #a855f7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; font-size: 13px; }
+    
+    /* Top Header */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; background: var(--surface); padding: 10px 14px;
+      border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .title-area h1 { font-size: 16px; font-weight: 700; color: var(--accent); }
+    .title-area span { font-size: 11px; color: var(--muted); }
+    
+    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button, .file-btn {
+      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+      transition: 0.15s; display: inline-flex; align-items: center; gap: 5px;
+    }
+    button:hover, .file-btn:hover { border-color: var(--accent); color: var(--accent); }
+    button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    button.primary:hover { filter: brightness(1.1); color: #0f172a; }
+    button.compile-btn { background: var(--purple); color: #fff; border-color: var(--purple); }
+    button.compile-btn:hover { filter: brightness(1.12); color: #fff; }
+    button.success { background: var(--green); color: #052e16; border-color: var(--green); }
+    input[type="file"] { display: none; }
+
+    /* Dual Side-by-Side Workspace Hub */
+    .dual-hub {
+      display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; margin-bottom: 14px;
+    }
+    @media (max-width: 960px) { .dual-hub { grid-template-columns: 1fr; } }
+
+    .panel-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .panel-box.tuka-panel { border-top: 3px solid var(--accent); }
+    .panel-box.ratio-panel { border-top: 3px solid var(--purple); }
+
+    .panel-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    }
+    .panel-header h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    .tuka-panel .panel-header h2 { color: var(--accent); }
+    .ratio-panel .panel-header h2 { color: #d8b4fe; }
+
+    .panel-box textarea {
+      width: 100%; height: 78px; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); padding: 8px; border-radius: 6px; font-family: ui-monospace, Consolas, monospace;
+      font-size: 11.5px; resize: vertical;
+    }
+    .panel-box textarea:focus { outline: none; border-color: var(--accent); }
+    .ratio-panel textarea:focus { border-color: var(--purple); }
+
+    .dropzone {
+      border: 1.5px dashed var(--border); border-radius: 6px; padding: 10px;
+      text-align: center; color: var(--muted); background: rgba(15, 23, 42, 0.45);
+      cursor: pointer; transition: 0.2s; font-size: 12px;
+    }
+    .dropzone.dragover, .dropzone:hover { border-color: var(--accent); color: var(--text); }
+
+    /* Merchant Converter Mini Cards */
+    .conv-toolbar {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    }
+    .conv-toolbar button { padding: 4px 9px; font-size: 11.5px; }
+    .conv-msg { font-size: 11.5px; color: var(--amber); }
+    .conv-ok { font-size: 11.5px; color: var(--green); }
+
+    .conv-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px; max-height: 270px; overflow-y: auto; padding-right: 2px;
+    }
+    .conv-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 8px;
+    }
+    .conv-card header {
+      display: flex; gap: 4px; align-items: center; margin-bottom: 5px;
+    }
+    .conv-card header input {
+      flex: 1; font-weight: 700; border: 0; background: transparent; color: #d8b4fe;
+      font-size: 12px; min-width: 0;
+    }
+    .conv-card table { width: 100%; border-collapse: collapse; }
+    .conv-card th {
+      text-align: left; font-size: 10px; color: var(--muted); padding: 2px 4px;
+      background: transparent; border: none;
+    }
+    .conv-card td { padding: 2px; border: none; }
+    .conv-card td input {
+      width: 100%; padding: 3px 5px; border: 1px solid var(--border); border-radius: 4px;
+      background: var(--surface); color: var(--text); font-size: 11.5px;
+    }
+    .conv-card td.x { width: 20px; text-align: center; }
+    .conv-card td.x button { padding: 1px 5px; border: 0; background: none; color: var(--muted); font-size: 11px; }
+    .conv-tot {
+      display: flex; justify-content: space-between; margin: 5px 2px; font-size: 11.5px; color: var(--muted);
+    }
+    .conv-tot b { color: var(--green); }
+    .conv-tot b.w { color: var(--amber); }
+    .conv-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+    .conv-acts button { padding: 3px 6px; font-size: 10.5px; }
+
+    /* Main YY Workspace */
+    .meta-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
+      margin-bottom: 12px; align-items: center;
+    }
+    .meta-item { display: flex; align-items: center; gap: 6px; }
+    .meta-item label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .meta-item input {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;
+    }
+
+    .table-wrap {
+      overflow-x: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    #yyTable { width: 100%; border-collapse: collapse; text-align: center; }
+    #yyTable th, #yyTable td { padding: 5px 6px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+    #yyTable th { background: var(--surface-alt); font-size: 11px; text-transform: uppercase; color: var(--muted); }
+    #yyTable th.section-fixed { background: #1e293b; color: var(--amber); }
+    #yyTable th.section-edit { background: #172554; color: var(--accent); }
+    
+    td.label-col { font-weight: 700; text-align: left; background: rgba(15, 23, 42, 0.4); padding-left: 10px; }
+    td.size-col { font-weight: 700; background: rgba(15, 23, 42, 0.4); }
+    td.yield-col { font-family: monospace; font-size: 12.5px; color: #e2e8f0; }
+    
+    td input.cell-in {
+      width: 62px; text-align: center; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); padding: 4px; border-radius: 4px; font-weight: 600; font-size: 12px;
+    }
+    td input.cell-in:focus { outline: none; border-color: var(--accent); background: #090d16; }
+    td input.param-in { border-color: #475569; color: var(--amber); }
+
+    /* Ratio Column Header + Fill 1 Button */
+    .ratio-col-head {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .ratio-col-head input {
+      background: transparent; border: 0; color: var(--accent); font-weight: 700;
+      text-align: center; width: 64px; font-size: 11px;
+    }
+    .ratio-col-head input:focus {
+      outline: none; background: var(--bg); border-radius: 3px;
+    }
+    .fill-one-btn {
+      padding: 2px 6px; font-size: 10px; font-weight: 700; border-radius: 4px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4); text-transform: none;
+    }
+    .fill-one-btn:hover {
+      background: var(--accent); color: #0f172a; border-color: var(--accent);
+    }
+
+    /* Stepper [- | input | +] for Ratio Cells */
+    .ratio-stepper {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 5px;
+      overflow: hidden;
+    }
+    .ratio-stepper:focus-within { border-color: var(--accent); }
+    .step-btn {
+      width: 24px; height: 26px; padding: 0; border: none; border-radius: 0;
+      background: var(--surface-alt); color: var(--text); font-size: 14px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; user-select: none;
+    }
+    .step-btn:hover { background: var(--accent); color: #0f172a; }
+    .ratio-stepper input.ratio-in {
+      width: 44px; height: 26px; border: none; border-radius: 0;
+      background: transparent; text-align: center; color: var(--text);
+      font-weight: 700; font-size: 12px; padding: 0 2px;
+      -moz-appearance: textfield;
+    }
+    .ratio-stepper input.ratio-in::-webkit-outer-spin-button,
+    .ratio-stepper input.ratio-in::-webkit-inner-spin-button {
+      -webkit-appearance: none; margin: 0;
+    }
+
+    tr.param-row td { background: rgba(30, 41, 59, 0.9); }
+    tr.divider-row td { background: var(--surface-alt); font-weight: 700; font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    tr.summary-row td { background: var(--surface-alt); font-weight: 700; font-size: 12.5px; }
+    tr.yy-row td { background: rgba(56, 189, 248, 0.14); color: var(--accent); font-weight: 700; font-size: 13px; }
+    tr.dz-row td { background: rgba(34, 197, 94, 0.12); color: var(--green); font-weight: 700; font-size: 12.5px; }
+    .hidden { display: none !important; }
+
+    /* Modal Pop-up for Efficiency & CW */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center;
+      z-index: 9999; padding: 16px;
+    }
+    .modal-card {
+      background: var(--surface); border: 1px solid var(--accent); border-radius: 10px;
+      width: 100%; max-width: 360px; padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    }
+    .modal-card h2 { font-size: 16px; color: var(--accent); margin-bottom: 4px; }
+    .modal-card p { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+    .modal-field { margin-bottom: 14px; }
+    .modal-field label { display: block; font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+    .modal-field input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--amber);
+      padding: 9px 12px; border-radius: 6px; font-size: 15px; font-weight: 700;
+    }
+    .modal-field input:focus { outline: none; border-color: var(--accent); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="title-area">
+      <h1>Ratio & YY Analyzer + Merchant Ratio Compiler</h1>
+      <span id="statusDisplay">1. Paste/Upload Tukatech Gross YY on Left &nbsp;|&nbsp; 2. Paste Merchant Ratios on Right &nbsp;|&nbsp; 3. Compile Together</span>
+    </div>
+    <div class="actions">
+      <button id="compileTopBtn" class="compile-btn" onclick="compileTogether()">⚡ Compile Together</button>
+      <button id="editParamsBtn" class="hidden" onclick="openParamModal()">⚙ Set Eff / CW</button>
+      <button id="addRatioBtn" class="hidden" onclick="addRatioColumn()">+ Ratio Col</button>
+      <button id="clearRatiosBtn" class="hidden" onclick="resetRatios()">Reset</button>
+      <button id="exportBtn" class="success hidden" onclick="exportExcel()">⬇ Export Formatted Excel (.xlsx)</button>
+    </div>
+  </div>
+
+  <!-- Separate Input Areas Side-by-Side -->
+  <div class="dual-hub">
+    <!-- LEFT: Tukatech Gross Yield & Size Input -->
+    <div class="panel-box tuka-panel">
+      <div class="panel-header">
+        <h2>1. Tukatech Gross YY Input</h2>
+        <div style="display:flex; gap:6px;">
+          <button class="primary" style="padding:4px 9px; font-size:11.5px;" onclick="pasteTukaFromClipboard()">📋 Paste Table</button>
+          <label class="file-btn" style="padding:4px 9px; font-size:11.5px;">
+            📂 Open Excel
+            <input type="file" id="fileInput" accept=".xlsx,.xls" />
+          </label>
+        </div>
+      </div>
+      <textarea id="pasteArea" placeholder="Paste copied Tukatech Executing Cost table here (Ctrl+V)..."></textarea>
+      <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
+        <strong>Or Drop Tukatech Excel (.xlsx)</strong> — Reads C11 (Size), G11 (Gross YY), J11 (Bundle)
+      </div>
+    </div>
+
+    <!-- RIGHT: Merchant Size Ratio Converter -->
+    <div class="panel-box ratio-panel">
+      <div class="panel-header">
+        <h2>2. Merchant Size Ratio Converter</h2>
+        <button class="compile-btn" style="padding:4px 10px; font-size:11.5px;" onclick="compileTogether()">⚡ Compile Together</button>
+      </div>
+      <textarea id="ratioRawIn" spellcheck="false" placeholder="Paste merchant ratios (one set per line), e.g.&#10;0:10.82%, 2:11.19%, 4:11.19%, 6:11.19%, 8:11.19%, 10:11.19%, 12:10.98%, 14:10.98%, 16:10.82%&#10;or  8-1, 10-2, 12-2, 14-3, 16-2, 18-2"></textarea>
+      <div class="conv-toolbar">
+        <button class="primary" id="convGo">Convert Text</button>
+        <button id="convEx">Example</button>
+        <button id="convClr">Clear</button>
+        <button id="convCsv">CSV</button>
+        <span id="convMsg" style="margin-left:auto;"></span>
+      </div>
+      <div class="conv-grid" id="convOut"></div>
+    </div>
+  </div>
+
+  <!-- Main Compiled YY Analysis Workspace -->
+  <div id="workspace" class="hidden">
+    <div class="meta-bar">
+      <div class="meta-item">
+        <label>Style:</label>
+        <input type="text" id="metaStyle" style="width: 310px;" />
+      </div>
+      <div class="meta-item">
+        <label>Part:</label>
+        <input type="text" id="metaFabric" value="SHELL" style="width: 90px;" />
+      </div>
+      <div class="meta-item">
+        <label>Allowance (%):</label>
+        <input type="number" step="0.1" id="metaAllow" value="0" style="width: 65px;" oninput="recalculateAll()" />
+      </div>
+      <div style="margin-left:auto; font-size:11.5px; color:var(--muted);">
+        Tip: Click <strong style="color:var(--accent);">All 1</strong> beside any Ratio header to fill 1 across all sizes.
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="yyTable">
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+        <tfoot id="tableFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pop-up Modal for Marker Efficiency & CW -->
+  <div id="paramModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>Marker Baseline Parameters</h2>
+      <p>Enter Marker Efficiency (%) and Cuttable Width (CW) for this consumption analysis.</p>
+      <div class="modal-field">
+        <label for="modalEffInput">Marker Efficiency (%)</label>
+        <input type="number" step="0.01" id="modalEffInput" placeholder="e.g. 86.97" onkeydown="handleModalKey(event, 'eff')" />
+      </div>
+      <div class="modal-field">
+        <label for="modalCwInput">Cuttable Width — CW (Inch)</label>
+        <input type="number" step="0.5" id="modalCwInput" placeholder="e.g. 58 or 63" onkeydown="handleModalKey(event, 'cw')" />
+      </div>
+      <div class="modal-actions">
+        <button onclick="closeParamModal()">Skip (Keep Blank)</button>
+        <button class="primary" onclick="applyModalParams()">Apply & Calculate</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // =========================================================================
+  // PART 1: TUKATECH GROSS YY & RATIO SIMULATOR STATE
+  // =========================================================================
+  let originalWorkbook = null;
+  let originalFileName = "Tukatech_YY_Analysis.xlsx";
+  let parsedRows = [];
+  let fixedEff = '';
+  let fixedCW = '';
+  let ratioCols = [];
+
+  document.addEventListener('paste', (e) => {
+    const active = document.activeElement;
+    if (active && (active.id === 'ratioRawIn' || active.closest('#convOut') || active.classList.contains('cell-in') || active.closest('#paramModal'))) {
+      return;
+    }
+    const text = (e.clipboardData || window.clipboardData).getData('text');
+    if (text && text.includes('\t')) {
+      e.preventDefault();
+      document.getElementById('pasteArea').value = text;
+      parseClipboardText(text);
+    }
+  });
+
+  document.getElementById('pasteArea').addEventListener('change', (e) => {
+    parseClipboardText(e.target.value);
+  });
+
+  async function pasteTukaFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        document.getElementById('pasteArea').value = text;
+        parseClipboardText(text);
+      }
+    } catch (err) {
+      document.getElementById('pasteArea').focus();
+      alert("Click inside the Left Paste box and press Ctrl+V.");
+    }
+  }
+
+  function parseClipboardText(rawText) {
+    const lines = rawText.trim().split(/\r?\n/).filter(l => l.trim() !== "");
+    if (!lines.length) return;
+
+    let detectedStyle = "";
+    const tempRows = [];
+    const seenSizes = new Set();
+
+    for (const line of lines) {
+      const cols = line.split('\t').map(c => c.trim());
+      if (cols.length < 6) continue;
+
+      const col0Lower = cols[0].toLowerCase();
+      const col1Lower = (cols[1] || "").toLowerCase();
+
+      if (col0Lower === 'average' || col0Lower === 'total') break;
+      if (col0Lower === 'style' || col1Lower === 'size') continue;
+
+      if (!detectedStyle && cols[0]) {
+        detectedStyle = cols[0];
+      }
+
+      const sizeVal = cols[1];
+      const grossYYVal = parseFloat(cols[5]);
+      const bundleVal = parseFloat(cols[8]) || 0;
+
+      if (sizeVal !== "" && !isNaN(grossYYVal) && !seenSizes.has(sizeVal)) {
+        seenSizes.add(sizeVal);
+        tempRows.push({
+          size: sizeVal,
+          grossYield: grossYYVal,
+          baseBundle: bundleVal
+        });
+      }
+    }
+
+    if (!tempRows.length) return;
+
+    originalWorkbook = null;
+    parsedRows = tempRows;
+    if (detectedStyle) {
+      document.getElementById('metaStyle').value = detectedStyle;
+      originalFileName = `${detectedStyle.replace(/[^a-zA-Z0-9_-]/g, '_')}_YY_Analysis.xlsx`;
+    }
+
+    document.getElementById('statusDisplay').textContent = `Loaded ${parsedRows.length} sizes from Tukatech clipboard`;
+    activateWorkspace(true);
+  }
+
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+
+  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length) handleFile(e.target.files[0]);
+  });
+
+  function getCellVal(ws, cellAddr) {
+    const cell = ws[cellAddr];
+    return cell ? cell.v : undefined;
+  }
+
+  function handleFile(file) {
+    originalFileName = file.name.replace(/\.xlsx?$/i, '') + "_YY_Analysis.xlsx";
+    document.getElementById('statusDisplay').textContent = `Loaded file: ${file.name}`;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const data = new Uint8Array(e.target.result);
+      originalWorkbook = XLSX.read(data, { type: 'array' });
+      parseExecutingCost(originalWorkbook);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function parseExecutingCost(wb) {
+    const sheetName = wb.SheetNames.find(n => n.toLowerCase().includes('executing')) || wb.SheetNames[0];
+    const ws = wb.Sheets[sheetName];
+
+    const b11Style = String(getCellVal(ws, "B11") || "").trim();
+    const c3Path = String(getCellVal(ws, "C3") || "");
+
+    const tumPartsMatch = c3Path.match(/=\d+P=([0-9.]+)=[^=]+=([^.=]+)\.tum/i);
+    const fabricPart = tumPartsMatch ? tumPartsMatch[2] : "SHELL";
+
+    document.getElementById('metaStyle').value = b11Style || originalFileName.replace(/_YY_Analysis\.xlsx$/i, '');
+    document.getElementById('metaFabric').value = fabricPart;
+
+    parsedRows = [];
+    for (let excelRow = 11; excelRow <= 200; excelRow++) {
+      const colBLabel = String(getCellVal(ws, `B${excelRow}`) || "").trim().toLowerCase();
+      if (colBLabel === 'average' || colBLabel === 'total') break;
+
+      const rawSize = getCellVal(ws, `C${excelRow}`);
+      const rawGrossYY = getCellVal(ws, `G${excelRow}`);
+      const rawBundle = getCellVal(ws, `J${excelRow}`);
+
+      if (rawSize === undefined || rawSize === null || String(rawSize).trim() === "") break;
+
+      const grossYYNum = parseFloat(rawGrossYY);
+      if (isNaN(grossYYNum)) break;
+
+      parsedRows.push({
+        size: String(rawSize).trim(),
+        grossYield: grossYYNum,
+        baseBundle: parseFloat(rawBundle) || 0
+      });
+    }
+
+    if (!parsedRows.length) {
+      alert("Could not read data starting at C11 / G11 / J11 in 'Executing Cost'.");
+      return;
+    }
+
+    activateWorkspace(true);
+  }
+
+  function activateWorkspace(promptModal = false) {
+    fixedEff = '';
+    fixedCW = '';
+    initRatioCols();
+
+    document.getElementById('workspace').classList.remove('hidden');
+    document.getElementById('editParamsBtn').classList.remove('hidden');
+    document.getElementById('addRatioBtn').classList.remove('hidden');
+    document.getElementById('clearRatiosBtn').classList.remove('hidden');
+    document.getElementById('exportBtn').classList.remove('hidden');
+
+    renderTable();
+    if (promptModal) openParamModal();
+  }
+
+  function openParamModal() {
+    const modal = document.getElementById('paramModal');
+    const effIn = document.getElementById('modalEffInput');
+    const cwIn = document.getElementById('modalCwInput');
+
+    effIn.value = fixedEff !== '' ? fixedEff : '';
+    cwIn.value = fixedCW !== '' ? fixedCW : '';
+
+    modal.classList.remove('hidden');
+    setTimeout(() => { effIn.focus(); effIn.select(); }, 30);
+  }
+
+  function closeParamModal() {
+    document.getElementById('paramModal').classList.add('hidden');
+  }
+
+  function handleModalKey(e, field) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (field === 'eff') {
+        const cwIn = document.getElementById('modalCwInput');
+        cwIn.focus();
+        cwIn.select();
+      } else {
+        applyModalParams();
+      }
+    } else if (e.key === 'Escape') {
+      closeParamModal();
+    }
+  }
+
+  function applyModalParams() {
+    const effVal = parseFloat(document.getElementById('modalEffInput').value);
+    const cwVal = parseFloat(document.getElementById('modalCwInput').value);
+
+    fixedEff = !isNaN(effVal) ? effVal : '';
+    fixedCW = !isNaN(cwVal) ? cwVal : '';
+
+    ratioCols.forEach(c => {
+      c.eff = fixedEff;
+      c.cw = fixedCW;
+    });
+
+    closeParamModal();
+    renderTable();
+  }
+
+  function initRatioCols() {
+    ratioCols = [1, 2, 3, 4, 5].map(num => ({
+      name: `Ratio ${num}`,
+      eff: fixedEff,
+      cw: fixedCW,
+      qtys: parsedRows.map(() => '')
+    }));
+  }
+
+  function addRatioColumn() {
+    ratioCols.push({
+      name: `Ratio ${ratioCols.length + 1}`,
+      eff: fixedEff,
+      cw: fixedCW,
+      qtys: parsedRows.map(() => '')
+    });
+    renderTable();
+  }
+
+  function resetRatios() {
+    initRatioCols();
+    renderTable();
+  }
+
+  // Fill all sizes in column cIdx with 1
+  function fillAllOnes(cIdx) {
+    ratioCols[cIdx].qtys = parsedRows.map(() => 1);
+    renderTable();
+  }
+
+  function stepRatio(cIdx, rIdx, delta) {
+    const currentVal = parseFloat(ratioCols[cIdx].qtys[rIdx]) || 0;
+    const nextVal = Math.max(0, +(currentVal + delta).toFixed(4));
+    ratioCols[cIdx].qtys[rIdx] = nextVal === 0 ? '' : nextVal;
+
+    const inputEl = document.querySelector(`input.ratio-in[data-col="${cIdx}"][data-row="${rIdx}"]`);
+    if (inputEl) inputEl.value = ratioCols[cIdx].qtys[rIdx];
+
+    recalculateAll();
+  }
+
+  function renderTable() {
+    const thead = document.getElementById('tableHead');
+    const tbody = document.getElementById('tableBody');
+
+    thead.innerHTML = `
+      <tr>
+        <th colspan="3" class="section-fixed">Fixed (As Per Marker)</th>
+        <th colspan="${ratioCols.length}" class="section-edit">Editable Simulation Ratios</th>
+      </tr>
+    `;
+
+    let rowsHTML = `
+      <tr class="param-row">
+        <td class="label-col">Efficiency (%)</td>
+        <td><input type="number" step="0.01" class="cell-in param-in" placeholder="-" value="${fixedEff}" oninput="fixedEff=this.value===''?'':parseFloat(this.value); recalculateAll();" /></td>
+        <td style="font-size:11px; color:var(--muted);">Marker</td>
+        ${ratioCols.map((c, idx) => `
+          <td><input type="number" step="0.01" class="cell-in param-in" placeholder="-" value="${c.eff}" oninput="ratioCols[${idx}].eff=this.value===''?'':parseFloat(this.value); recalculateAll();" /></td>
+        `).join('')}
+      </tr>
+      <tr class="param-row">
+        <td class="label-col">CW (Inch)</td>
+        <td><input type="number" step="0.5" class="cell-in param-in" placeholder="-" value="${fixedCW}" oninput="fixedCW=this.value===''?'':parseFloat(this.value); recalculateAll();" /></td>
+        <td style="font-size:11px; color:var(--muted);">Marker</td>
+        ${ratioCols.map((c, idx) => `
+          <td><input type="number" step="0.5" class="cell-in param-in" placeholder="-" value="${c.cw}" oninput="ratioCols[${idx}].cw=this.value===''?'':parseFloat(this.value); recalculateAll();" /></td>
+        `).join('')}
+      </tr>
+      <tr class="divider-row">
+        <td>Size</td>
+        <td>Gross YY</td>
+        <td>Bundle</td>
+        ${ratioCols.map((c, idx) => `
+          <td>
+            <div class="ratio-col-head">
+              <input type="text" value="${esc(c.name)}" onchange="ratioCols[${idx}].name=this.value" />
+              <button type="button" class="fill-one-btn" onclick="fillAllOnes(${idx})" title="Fill 1 for all sizes in ${esc(c.name)}">All 1</button>
+            </div>
+          </td>
+        `).join('')}
+      </tr>
+    `;
+
+    parsedRows.forEach((row, rIdx) => {
+      rowsHTML += `
+        <tr>
+          <td class="size-col">${esc(row.size)}</td>
+          <td class="yield-col">${row.grossYield.toFixed(3)}</td>
+          <td class="yield-col" style="color:var(--amber); font-weight:700;">${row.baseBundle}</td>
+          ${ratioCols.map((c, cIdx) => `
+            <td>
+              <div class="ratio-stepper">
+                <button type="button" class="step-btn" tabindex="-1" onclick="stepRatio(${cIdx}, ${rIdx}, -1)" title="Decrease">−</button>
+                <input type="number" min="0" step="any" class="cell-in ratio-in"
+                  data-col="${cIdx}" data-row="${rIdx}" value="${c.qtys[rIdx]}"
+                  oninput="ratioCols[${cIdx}].qtys[${rIdx}] = this.value === '' ? '' : parseFloat(this.value); recalculateAll();"
+                  onkeydown="handleNav(event, ${cIdx}, ${rIdx})" />
+                <button type="button" class="step-btn" tabindex="-1" onclick="stepRatio(${cIdx}, ${rIdx}, 1)" title="Increase">+</button>
+              </div>
+            </td>
+          `).join('')}
+        </tr>
+      `;
+    });
+
+    tbody.innerHTML = rowsHTML;
+    recalculateAll();
+  }
+
+  function handleNav(e, cIdx, rIdx) {
+    let targetRow = rIdx, targetCol = cIdx;
+    if (e.key === 'ArrowDown' || e.key === 'Enter') { targetRow++; e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { targetRow--; e.preventDefault(); }
+    else if (e.key === 'ArrowRight' && e.target.selectionStart === e.target.value.length) { targetCol++; }
+    else if (e.key === 'ArrowLeft' && e.target.selectionStart === 0) { targetCol--; }
+    else return;
+
+    const next = document.querySelector(`input.ratio-in[data-col="${targetCol}"][data-row="${targetRow}"]`);
+    if (next) { next.focus(); next.select(); }
+  }
+
+  function recalculateAll() {
+    const tfoot = document.getElementById('tableFoot');
+    const allowPct = parseFloat(document.getElementById('metaAllow').value) || 0;
+    const allowMult = 1 + (allowPct / 100);
+
+    let baseBundles = 0, baseProd = 0;
+    parsedRows.forEach(r => {
+      baseBundles += r.baseBundle;
+      baseProd += r.baseBundle * r.grossYield;
+    });
+    const baseYYPc = baseBundles > 0 ? (baseProd / baseBundles) * allowMult : 0;
+    const baseYYDz = baseYYPc * 12;
+
+    let totHTML = `<tr class="summary-row"><td colspan="2" style="text-align:right;">Total Pcs / %:</td><td>${baseBundles}</td>`;
+    let yyPcHTML = `<tr class="yy-row"><td colspan="2" style="text-align:right;">Weighted YY (Yds / Pc):</td><td>${baseYYPc.toFixed(3)}</td>`;
+    let yyDzHTML = `<tr class="dz-row"><td colspan="2" style="text-align:right;">Weighted YY (Yds / Dz)${allowPct ? ` (+${allowPct}%)` : ''}:</td><td>${baseYYDz.toFixed(3)}</td>`;
+
+    const fEffNum = parseFloat(fixedEff);
+    const fCwNum = parseFloat(fixedCW);
+
+    ratioCols.forEach(col => {
+      let sumPcs = 0, sumProd = 0;
+      parsedRows.forEach((r, rIdx) => {
+        const q = parseFloat(col.qtys[rIdx]) || 0;
+        sumPcs += q;
+        sumProd += q * r.grossYield;
+      });
+
+      const cEffNum = parseFloat(col.eff);
+      const cCwNum = parseFloat(col.cw);
+
+      const effFactor = (!isNaN(fEffNum) && fEffNum > 0 && !isNaN(cEffNum) && cEffNum > 0) ? (fEffNum / cEffNum) : 1;
+      const cwFactor = (!isNaN(fCwNum) && fCwNum > 0 && !isNaN(cCwNum) && cCwNum > 0) ? (fCwNum / cCwNum) : 1;
+
+      const yyPc = sumPcs > 0 ? (sumProd / sumPcs) * effFactor * cwFactor * allowMult : 0;
+      const yyDz = yyPc * 12;
+
+      const dispSum = sumPcs > 0 ? (Number.isInteger(sumPcs) ? sumPcs : sumPcs.toFixed(2)) : '-';
+      totHTML += `<td>${dispSum}</td>`;
+      yyPcHTML += `<td>${sumPcs > 0 ? yyPc.toFixed(3) : '-'}</td>`;
+      yyDzHTML += `<td>${sumPcs > 0 ? yyDz.toFixed(3) : '-'}</td>`;
+    });
+
+    tfoot.innerHTML = totHTML + '</tr>' + yyPcHTML + '</tr>' + yyDzHTML + '</tr>';
+  }
+
+  // =========================================================================
+  // PART 2: MERCHANT SIZE RATIO CONVERTER & COMPILE TOGETHER ENGINE
+  // =========================================================================
+  var sets = [];
+  var EX = [
+    '0:10.82%, 2:11.19%, 4:11.19%, 6:11.19%, 8:11.19%, 10:11.19%, 12:10.98%, 14:10.98%, 16:10.82%, 18:0.21%',
+    '8-1, 10-2, 12-2, 14-3, 16-2, 18-2',
+    '0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 = 5%, 6%, 8%, 10%, 14%, 15%, 14%, 12%, 8%, 5%, 3%'
+  ].join('\n');
+
+  function num(s) {
+    s = String(s).replace('%', '').trim();
+    if (/^0\.\d+\.\d+$/.test(s)) s = s.replace(/^0\./, '');
+    var p = s.split('.'); if (p.length > 2) s = p[0] + '.' + p[1];
+    var n = parseFloat(s); return isNaN(n) ? null : n;
+  }
+
+  function parsePairs(seg) {
+    var rows = [], bad = [];
+    seg.split(/[,;\n]|\s{2,}(?=\S)/).forEach(function (ch) {
+      ch = ch.trim(); if (!ch) return;
+      var m = ch.match(/^(.+?)\s*(?:[:=\-\u2013]|\s[x\u00d7]\s|\s)\s*(\d+(?:\.\d+)*)\s*%?\s*$/i);
+      if (m) { var v = num(m[2]); rows.push({ s: m[1].replace(/^size\s+/i, '').trim(), r: v }); }
+      else bad.push(ch);
+    });
+    return { rows: rows, bad: bad };
+  }
+
+  function parsePositional(seg) {
+    var L, R, name = '';
+    var m = seg.match(/^(.*?)\(([^)]*)\)\s*$/);
+    if (m && m[2].indexOf('%') > -1 || m && /^[\d.,\s%]+$/.test(m[2])) { L = m[1]; R = m[2]; }
+    else { var i = seg.indexOf('='); if (i < 0) return null; L = seg.slice(0, i); R = seg.slice(i + 1); }
+    var pm = L.match(/^\s*([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$/);
+    if (pm) { name = pm[1].trim(); L = pm[2]; } else L = L.replace(/^[\s:]+/, '');
+    var labels = L.split(/[,\/|]|\s+/).map(function (x) { return x.trim() }).filter(Boolean);
+    var vals = (R.match(/\d+(?:\.\d+)*/g) || []).map(num);
+    if (labels.length < 2 && vals.length < 2) return null;
+    var rows = [], n = Math.max(labels.length, vals.length);
+    for (var k = 0; k < n; k++) rows.push({ s: labels[k] || '', r: vals[k] == null ? null : vals[k] });
+    return { name: name, rows: rows, mismatch: labels.length !== vals.length };
+  }
+
+  function convertRatios() {
+    var txt = document.getElementById('ratioRawIn').value, msgs = []; sets = [];
+    txt.split(/\n/).forEach(function (line, li) {
+      line = line.trim(); if (!line) return;
+      var segs = line.split(';'), pairs = [], hasPos = false, start = sets.length;
+      if (!/[=(]/.test(line)) segs = [line];
+      segs.forEach(function (sg) {
+        sg = sg.trim(); if (!sg) return;
+        var pos = /[=(]/.test(sg) ? parsePositional(sg) : null;
+        if (pos) {
+          hasPos = true; sets.push({ name: pos.name || ('Ratio ' + (sets.length + 1)), rows: pos.rows });
+          if (pos.mismatch) msgs.push('Line ' + (li + 1) + ': count differs.');
+        } else {
+          var p = parsePairs(sg); pairs = pairs.concat(p.rows);
+          p.bad.forEach(function (b) { msgs.push('Line ' + (li + 1) + ': unread "' + b + '"') });
+        }
+      });
+      if (pairs.length) sets.push({ name: 'Ratio ' + (sets.length + 1), rows: pairs });
+      var made = sets.slice(start);
+      if (hasPos && made.length > 1) {
+        var all = []; made.forEach(function (m) { m.rows.forEach(function (r) { all.push({ s: r.s, r: r.r }) }) });
+        sets.push({ name: made.map(function (m) { return m.name }).join('+') + ' (All)', rows: all });
+      }
+    });
+    renderConvCards();
+    document.getElementById('convMsg').innerHTML = msgs.length
+      ? '<span class="conv-msg">⚠ ' + esc(msgs[0]) + '</span>'
+      : (sets.length ? '<span class="conv-ok">✓ ' + sets.length + ' set(s) ready</span>' : '');
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
+  function totalSet(st) { return st.rows.reduce(function (a, r) { return a + (r.r || 0) }, 0) }
+  function fmt(n) { return n == null ? '' : (Math.round(n * 100) / 100) }
+  function keySort(s) { var n = parseFloat(s); return isNaN(n) ? [1, 0, s] : [0, n, s] }
+
+  function renderConvCards() {
+    var h = '';
+    sets.forEach(function (st, i) {
+      var t = totalSet(st), near = Math.abs(t - 100) < 0.05;
+      h += '<div class="conv-card" data-i="' + i + '"><header><input data-f="name" value="' + esc(st.name) + '"><button data-a="del" title="Remove">✕</button></header>' +
+        '<table><tr><th>Size</th><th>Ratio</th><th></th></tr>';
+      st.rows.forEach(function (r, j) {
+        h += '<tr data-j="' + j + '"><td><input data-f="s" value="' + esc(r.s) + '"></td><td><input data-f="r" inputmode="decimal" value="' + fmt(r.r) + '"></td><td class="x"><button data-a="rm">✕</button></td></tr>';
+      });
+      h += '</table><div class="conv-tot"><span>Total</span><b class="' + (near ? '' : 'w') + '">' + fmt(t) + (near ? ' ✓' : '') + '</b></div>' +
+        '<div class="conv-acts"><button data-a="add">+Row</button><button data-a="norm">100%</button><button data-a="sort">Sort</button><button data-a="push" style="background:var(--purple);color:#fff;border-color:var(--purple);">→ YY</button></div></div>';
+    });
+    document.getElementById('convOut').innerHTML = h;
+  }
+
+  var convOut = document.getElementById('convOut');
+  convOut.addEventListener('input', function (e) {
+    var c = e.target.closest('.conv-card'); if (!c) return;
+    var st = sets[+c.dataset.i], f = e.target.dataset.f;
+    if (f === 'name') st.name = e.target.value;
+    else {
+      var j = +e.target.closest('tr').dataset.j;
+      if (f === 's') st.rows[j].s = e.target.value;
+      else {
+        var v = parseFloat(e.target.value.replace('%', '')); st.rows[j].r = isNaN(v) ? null : v;
+        var tb = c.querySelector('.conv-tot b'), t = totalSet(st), ok = Math.abs(t - 100) < 0.05;
+        tb.textContent = fmt(t) + (ok ? ' ✓' : ''); tb.className = ok ? '' : 'w';
+      }
+    }
+  });
+
+  convOut.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var c = b.closest('.conv-card'), i = +c.dataset.i, st = sets[i], a = b.dataset.a;
+    if (a === 'del') sets.splice(i, 1);
+    else if (a === 'rm') st.rows.splice(+b.closest('tr').dataset.j, 1);
+    else if (a === 'add') st.rows.push({ s: '', r: null });
+    else if (a === 'norm') { var t = totalSet(st); if (t > 0) st.rows.forEach(function (r) { if (r.r != null) r.r = Math.round(r.r / t * 10000) / 100 }); }
+    else if (a === 'sort') st.rows.sort(function (x, y) { var p = keySort(x.s), q = keySort(y.s); return p[0] - q[0] || p[1] - q[1] || (p[2] > q[2] ? 1 : -1) });
+    else if (a === 'push') { pushSetsToYY([st]); return; }
+    renderConvCards();
+  });
+
+  document.getElementById('convGo').onclick = convertRatios;
+  document.getElementById('convEx').onclick = function () { document.getElementById('ratioRawIn').value = EX; convertRatios(); };
+  document.getElementById('convClr').onclick = function () { document.getElementById('ratioRawIn').value = ''; sets = []; renderConvCards(); document.getElementById('convMsg').innerHTML = ''; };
+  document.getElementById('convCsv').onclick = function () {
+    if (!sets.length) return;
+    var rows = ['Set,Size,Ratio'];
+    sets.forEach(function (s) { s.rows.forEach(function (r) { rows.push([s.name, r.s, r.r == null ? '' : r.r].map(function (x) { return '"' + String(x).replace(/"/g, '""') + '"' }).join(',')) }) });
+    var u = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })), a = document.createElement('a');
+    a.href = u; a.download = 'size-ratios.csv'; document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  function normSizeKey(sz) {
+    let s = String(sz).trim().toUpperCase().replace(/^SIZE\s+/i, '').replace(/["']/g, '');
+    if (s === 'XXL') s = '2XL';
+    if (s === 'XXXL') s = '3XL';
+    if (s === 'XXXXL') s = '4XL';
+    return s;
+  }
+
+  function compileTogether() {
+    const rawRatioText = document.getElementById('ratioRawIn').value.trim();
+    if (rawRatioText && sets.length === 0) {
+      convertRatios();
+    }
+
+    if (parsedRows.length === 0) {
+      const rawTukaText = document.getElementById('pasteArea').value.trim();
+      if (rawTukaText) {
+        parseClipboardText(rawTukaText);
+      }
+    }
+
+    if (parsedRows.length === 0) {
+      alert("Step 1 missing: Please paste Tukatech Gross YY data or upload an Excel file on the Left side first.");
+      return;
+    }
+
+    if (sets.length === 0) {
+      alert("Step 2 missing: Please paste Merchant Size Ratios on the Right side first.");
+      return;
+    }
+
+    pushSetsToYY(sets);
+  }
+
+  function pushSetsToYY(targetSets) {
+    if (parsedRows.length === 0) {
+      alert("Please load Tukatech Gross YY data on the Left side first.");
+      return;
+    }
+
+    while (ratioCols.length < targetSets.length) {
+      ratioCols.push({
+        name: `Ratio ${ratioCols.length + 1}`,
+        eff: fixedEff,
+        cw: fixedCW,
+        qtys: parsedRows.map(() => '')
+      });
+    }
+
+    targetSets.forEach((st, idx) => {
+      const lookup = {};
+      st.rows.forEach(item => {
+        if (item.s !== '' && item.r !== null && !isNaN(item.r)) {
+          lookup[normSizeKey(item.s)] = item.r;
+        }
+      });
+
+      ratioCols[idx].name = st.name || `Ratio ${idx + 1}`;
+      ratioCols[idx].qtys = parsedRows.map(tukaRow => {
+        const key = normSizeKey(tukaRow.size);
+        return lookup[key] !== undefined ? lookup[key] : '';
+      });
+    });
+
+    document.getElementById('statusDisplay').textContent = `Compiled ${targetSets.length} ratio set(s) with ${parsedRows.length} Tukatech sizes!`;
+    renderTable();
+    document.getElementById('workspace').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // =========================================================================
+  // PART 3: EXECUTIVE STYLED EXCEL EXPORT (xlsx-js-style)
+  // =========================================================================
+  function exportExcel() {
+    if (!parsedRows.length) return;
+
+    const styleName = document.getElementById('metaStyle').value || "N/A";
+    const fabricPart = document.getElementById('metaFabric').value || "SHELL";
+    const allowPct = parseFloat(document.getElementById('metaAllow').value) || 0;
+    const totalCols = 3 + ratioCols.length;
+    const lastColIdx = totalCols - 1;
+
+    const thinBorder = {
+      top: { style: "thin", color: { rgb: "CBD5E1" } },
+      bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+      left: { style: "thin", color: { rgb: "CBD5E1" } },
+      right: { style: "thin", color: { rgb: "CBD5E1" } }
+    };
+    const medBottomBorder = {
+      ...thinBorder,
+      bottom: { style: "medium", color: { rgb: "1E293B" } }
+    };
+    const doubleBottomBorder = {
+      top: { style: "thin", color: { rgb: "0F172A" } },
+      bottom: { style: "double", color: { rgb: "0F172A" } },
+      left: { style: "thin", color: { rgb: "CBD5E1" } },
+      right: { style: "thin", color: { rgb: "CBD5E1" } }
+    };
+
+    const sTitleBanner = {
+      font: { name: "Calibri", sz: 14, bold: true, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "0F172A" } },
+      alignment: { horizontal: "left", vertical: "center", indent: 1 }
+    };
+    const sMetaLabel = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "334155" } },
+      fill: { fgColor: { rgb: "F1F5F9" } },
+      border: thinBorder,
+      alignment: { horizontal: "left", vertical: "center" }
+    };
+    const sMetaVal = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
+      fill: { fgColor: { rgb: "FFFFFF" } },
+      border: thinBorder,
+      alignment: { horizontal: "left", vertical: "center" }
+    };
+    const sGroupFixed = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "92400E" } },
+      fill: { fgColor: { rgb: "FEF3C7" } },
+      border: thinBorder,
+      alignment: { horizontal: "center", vertical: "center" }
+    };
+    const sGroupEdit = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "1E40AF" } },
+      fill: { fgColor: { rgb: "DBEAFE" } },
+      border: thinBorder,
+      alignment: { horizontal: "center", vertical: "center" }
+    };
+    const sParamLabel = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "1E293B" } },
+      fill: { fgColor: { rgb: "F8FAFC" } },
+      border: thinBorder,
+      alignment: { horizontal: "left", vertical: "center" }
+    };
+    const sParamFixed = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "B45309" } },
+      fill: { fgColor: { rgb: "FFFBEB" } },
+      border: thinBorder,
+      alignment: { horizontal: "center", vertical: "center" },
+      numFmt: "0.00"
+    };
+    const sParamEdit = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "1D4ED8" } },
+      fill: { fgColor: { rgb: "EFF6FF" } },
+      border: thinBorder,
+      alignment: { horizontal: "center", vertical: "center" },
+      numFmt: "0.00"
+    };
+    const sColHeader = {
+      font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "1E293B" } },
+      border: medBottomBorder,
+      alignment: { horizontal: "center", vertical: "center" }
+    };
+
+    const ws = {};
+    const merges = [];
+
+    function setCell(r, c, val, style, formula = null, numFmt = null) {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      const cellObj = { s: { ...style } };
+      if (numFmt) cellObj.s.numFmt = numFmt;
+      if (formula) {
+        cellObj.t = "n";
+        cellObj.f = formula;
+      } else if (typeof val === "number" && !isNaN(val)) {
+        cellObj.t = "n";
+        cellObj.v = val;
+      } else {
+        cellObj.t = "s";
+        cellObj.v = val ?? "";
+      }
+      ws[addr] = cellObj;
+    }
+
+    setCell(0, 0, "FABRIC CONSUMPTION & RATIO YY ANALYSIS REPORT", sTitleBanner);
+    for (let c = 1; c <= lastColIdx; c++) setCell(0, c, "", sTitleBanner);
+    merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: lastColIdx } });
+
+    setCell(1, 0, "STYLE REF:", sMetaLabel);
+    setCell(1, 1, styleName, sMetaVal);
+    setCell(1, 2, "", sMetaVal);
+    setCell(1, 3, "", sMetaVal);
+    merges.push({ s: { r: 1, c: 1 }, e: { r: 1, c: 3 } });
+
+    setCell(1, 4, "FABRIC / PART:", sMetaLabel);
+    setCell(1, 5, fabricPart, sMetaVal);
+    for (let c = 6; c <= lastColIdx; c++) setCell(1, c, "", sMetaVal);
+    if (lastColIdx >= 5) merges.push({ s: { r: 1, c: 5 }, e: { r: 1, c: lastColIdx } });
+
+    setCell(2, 0, "ALLOWANCE (%):", sMetaLabel);
+    setCell(2, 1, allowPct / 100, { ...sMetaVal, alignment: { horizontal: "left", vertical: "center" } }, null, "0.0%");
+    setCell(2, 2, "", sMetaVal);
+    setCell(2, 3, "", sMetaVal);
+    merges.push({ s: { r: 2, c: 1 }, e: { r: 2, c: 3 } });
+
+    setCell(2, 4, "REPORT DATE:", sMetaLabel);
+    setCell(2, 5, new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }), sMetaVal);
+    for (let c = 6; c <= lastColIdx; c++) setCell(2, c, "", sMetaVal);
+    if (lastColIdx >= 5) merges.push({ s: { r: 2, c: 5 }, e: { r: 2, c: lastColIdx } });
+
+    setCell(4, 0, "MARKER BASELINE (FIXED)", sGroupFixed);
+    setCell(4, 1, "", sGroupFixed);
+    setCell(4, 2, "", sGroupFixed);
+    merges.push({ s: { r: 4, c: 0 }, e: { r: 4, c: 2 } });
+
+    setCell(4, 3, "RATIO & EFFICIENCY SCENARIOS (EDITABLE)", sGroupEdit);
+    for (let c = 4; c <= lastColIdx; c++) setCell(4, c, "", sGroupEdit);
+    if (lastColIdx >= 3) merges.push({ s: { r: 4, c: 3 }, e: { r: 4, c: lastColIdx } });
+
+    setCell(5, 0, "Marker Efficiency (%)", sParamLabel);
+    setCell(5, 1, fixedEff === '' ? "" : Number(fixedEff), sParamFixed, null, "0.00");
+    setCell(5, 2, "As per marker", { ...sParamFixed, font: { name: "Calibri", sz: 9, italic: true, color: { rgb: "78350F" } } });
+    ratioCols.forEach((col, i) => {
+      setCell(5, 3 + i, col.eff === '' ? "" : Number(col.eff), sParamEdit, null, "0.00");
+    });
+
+    setCell(6, 0, "Cuttable Width (Inch)", sParamLabel);
+    setCell(6, 1, fixedCW === '' ? "" : Number(fixedCW), sParamFixed, null, "0.0");
+    setCell(6, 2, "As per marker", { ...sParamFixed, font: { name: "Calibri", sz: 9, italic: true, color: { rgb: "78350F" } } });
+    ratioCols.forEach((col, i) => {
+      setCell(6, 3 + i, col.cw === '' ? "" : Number(col.cw), sParamEdit, null, "0.0");
+    });
+
+    const headerRowIdx = 8;
+    setCell(headerRowIdx, 0, "Size", sColHeader);
+    setCell(headerRowIdx, 1, "Gross YY (Yds/Pc)", sColHeader);
+    setCell(headerRowIdx, 2, "Marker Bundle", sColHeader);
+    ratioCols.forEach((col, i) => {
+      setCell(headerRowIdx, 3 + i, col.name, sColHeader);
+    });
+
+    const dataStartR = 9;
+    parsedRows.forEach((row, idx) => {
+      const r = dataStartR + idx;
+      const isEven = idx % 2 === 1;
+      const rowBg = isEven ? "F8FAFC" : "FFFFFF";
+
+      const sSize = {
+        font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
+        fill: { fgColor: { rgb: rowBg } },
+        border: thinBorder,
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+      const sYield = {
+        font: { name: "Calibri", sz: 10, color: { rgb: "1E293B" } },
+        fill: { fgColor: { rgb: rowBg } },
+        border: thinBorder,
+        alignment: { horizontal: "right", vertical: "center" },
+        numFmt: "0.000"
+      };
+      const sBundle = {
+        font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "B45309" } },
+        fill: { fgColor: { rgb: isEven ? "FEF9C3" : "FFFBEB" } },
+        border: thinBorder,
+        alignment: { horizontal: "center", vertical: "center" },
+        numFmt: "#,##0"
+      };
+      const sRatioCell = {
+        font: { name: "Calibri", sz: 10, color: { rgb: "0F172A" } },
+        fill: { fgColor: { rgb: rowBg } },
+        border: thinBorder,
+        alignment: { horizontal: "center", vertical: "center" },
+        numFmt: "#,##0.##"
+      };
+
+      const parsedSizeNum = !isNaN(Number(row.size)) ? Number(row.size) : row.size;
+      setCell(r, 0, parsedSizeNum, sSize);
+      setCell(r, 1, row.grossYield, sYield);
+      setCell(r, 2, row.baseBundle, sBundle);
+
+      ratioCols.forEach((col, cIdx) => {
+        const q = parseFloat(col.qtys[idx]);
+        setCell(r, 3 + cIdx, (!isNaN(q) && q > 0) ? q : "", sRatioCell);
+      });
+    });
+
+    const dataEndR = dataStartR + parsedRows.length - 1;
+    const excelStart = dataStartR + 1;
+    const excelEnd = dataEndR + 1;
+    const totR = dataEndR + 1;
+    const yyPcR = dataEndR + 2;
+    const yyDzR = dataEndR + 3;
+
+    const excelTotRow = totR + 1;
+    const excelYYPcRow = yyPcR + 1;
+    const multStr = allowPct > 0 ? `*(1+$B$3)` : "";
+
+    const sTotLabel = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
+      fill: { fgColor: { rgb: "E2E8F0" } },
+      border: thinBorder,
+      alignment: { horizontal: "right", vertical: "center" }
+    };
+    const sTotVal = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
+      fill: { fgColor: { rgb: "E2E8F0" } },
+      border: thinBorder,
+      alignment: { horizontal: "center", vertical: "center" },
+      numFmt: "#,##0.##"
+    };
+    const sYYPcLabel = {
+      font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "0369A1" } },
+      fill: { fgColor: { rgb: "E0F2FE" } },
+      border: thinBorder,
+      alignment: { horizontal: "right", vertical: "center" }
+    };
+    const sYYPcVal = {
+      font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "0369A1" } },
+      fill: { fgColor: { rgb: "E0F2FE" } },
+      border: thinBorder,
+      alignment: { horizontal: "center", vertical: "center" },
+      numFmt: "0.000"
+    };
+    const sYYDzLabel = {
+      font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "15803D" } },
+      fill: { fgColor: { rgb: "DCFCE7" } },
+      border: doubleBottomBorder,
+      alignment: { horizontal: "right", vertical: "center" }
+    };
+    const sYYDzVal = {
+      font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "15803D" } },
+      fill: { fgColor: { rgb: "DCFCE7" } },
+      border: doubleBottomBorder,
+      alignment: { horizontal: "center", vertical: "center" },
+      numFmt: "0.000"
+    };
+
+    setCell(totR, 0, "Total Bundles / Pcs", sTotLabel);
+    setCell(totR, 1, null, { ...sTotVal, numFmt: "0.000" }, `AVERAGE(B${excelStart}:B${excelEnd})`);
+    setCell(totR, 2, null, sTotVal, `SUM(C${excelStart}:C${excelEnd})`);
+
+    setCell(yyPcR, 0, "Weighted YY (Yds / Pc)", sYYPcLabel);
+    setCell(yyPcR, 1, "", sYYPcVal);
+    setCell(yyPcR, 2, null, sYYPcVal, `IF(C${excelTotRow}>0, (SUMPRODUCT($B$${excelStart}:$B$${excelEnd},C${excelStart}:C${excelEnd})/C${excelTotRow})${multStr}, 0)`);
+
+    setCell(yyDzR, 0, "Weighted YY (Yds / Dz)", sYYDzLabel);
+    setCell(yyDzR, 1, "", sYYDzVal);
+    setCell(yyDzR, 2, null, sYYDzVal, `C${excelYYPcRow}*12`);
+
+    ratioCols.forEach((_, cIdx) => {
+      const colLet = XLSX.utils.encode_col(3 + cIdx);
+      setCell(totR, 3 + cIdx, null, sTotVal, `SUM(${colLet}${excelStart}:${colLet}${excelEnd})`);
+      setCell(
+        yyPcR,
+        3 + cIdx,
+        null,
+        sYYPcVal,
+        `IF(${colLet}${excelTotRow}>0, (SUMPRODUCT($B$${excelStart}:$B$${excelEnd},${colLet}${excelStart}:${colLet}${excelEnd})/${colLet}${excelTotRow})*IF(AND($B$6>0,${colLet}6>0),$B$6/${colLet}6,1)*IF(AND($B$7>0,${colLet}7>0),$B$7/${colLet}7,1)${multStr}, 0)`
+      );
+      setCell(
+        yyDzR,
+        3 + cIdx,
+        null,
+        sYYDzVal,
+        `IF(${colLet}${excelTotRow}>0, ${colLet}${excelYYPcRow}*12, 0)`
+      );
+    });
+
+    ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: yyDzR, c: lastColIdx } });
+    ws["!merges"] = merges;
+    ws["!cols"] = [
+      { wch: 24 },
+      { wch: 18 },
+      { wch: 16 },
+      ...ratioCols.map(() => ({ wch: 15 }))
+    ];
+    ws["!rows"] = [
+      { hpt: 28 },
+      { hpt: 20 },
+      { hpt: 20 },
+      { hpt: 10 },
+      { hpt: 22 },
+      { hpt: 20 },
+      { hpt: 20 },
+      { hpt: 10 },
+      { hpt: 24 }
+    ];
+    ws["!pageSetup"] = { orientation: "landscape", fitToWidth: 1, fitToHeight: 1 };
+
+    const outWb = XLSX.utils.book_new();
+    if (originalWorkbook) {
+      originalWorkbook.SheetNames.forEach(name => {
+        if (name !== "Ratio & YY Analysis") {
+          XLSX.utils.book_append_sheet(outWb, originalWorkbook.Sheets[name], name);
+        }
+      });
+    }
+    XLSX.utils.book_append_sheet(outWb, ws, "Ratio & YY Analysis");
+
+    XLSX.writeFile(outWb, originalFileName);
+  }
+</script>
+</body>
+</html>
