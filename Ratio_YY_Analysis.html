@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ratio & YY Analyzer +  Ratio Compiler</title>
+  <title>Ratio & YY Analyzer + Ratio Compiler</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <style>
     :root {
@@ -88,7 +88,7 @@
     .conv-ok { font-size: 11.5px; color: var(--green); }
 
     .conv-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 8px; max-height: 270px; overflow-y: auto; padding-right: 2px;
     }
     .conv-card {
@@ -155,24 +155,41 @@
     td input.cell-in:focus { outline: none; border-color: var(--accent); background: #090d16; }
     td input.param-in { border-color: #475569; color: var(--amber); }
 
-    /* Ratio Column Header + Fill 1 Button */
+    /* Ratio Column Header + All 1 / Copy / Paste Buttons */
     .ratio-col-head {
-      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     }
     .ratio-col-head input {
       background: transparent; border: 0; color: var(--accent); font-weight: 700;
-      text-align: center; width: 64px; font-size: 11px;
+      text-align: center; width: 88px; font-size: 11.5px;
     }
     .ratio-col-head input:focus {
       outline: none; background: var(--bg); border-radius: 3px;
     }
-    .fill-one-btn {
-      padding: 2px 6px; font-size: 10px; font-weight: 700; border-radius: 4px;
-      background: rgba(56, 189, 248, 0.14); color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.4); text-transform: none;
+    .col-mini-btns {
+      display: inline-flex; align-items: center; gap: 3px;
     }
-    .fill-one-btn:hover {
+    .mini-col-btn {
+      padding: 2px 5px; font-size: 9.5px; font-weight: 700; border-radius: 4px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35); text-transform: none;
+    }
+    .mini-col-btn:hover {
       background: var(--accent); color: #0f172a; border-color: var(--accent);
+    }
+    .mini-col-btn.copy-btn {
+      background: rgba(34, 197, 94, 0.14); color: var(--green);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    .mini-col-btn.copy-btn:hover {
+      background: var(--green); color: #052e16; border-color: var(--green);
+    }
+    .mini-col-btn.paste-btn {
+      background: rgba(168, 85, 247, 0.16); color: #d8b4fe;
+      border-color: rgba(168, 85, 247, 0.4);
+    }
+    .mini-col-btn.paste-btn:hover {
+      background: var(--purple); color: #fff; border-color: var(--purple);
     }
 
     /* Stepper [- | input | +] for Ratio Cells */
@@ -271,7 +288,7 @@
         <h2>2. Merchant Size Ratio Converter</h2>
         <button class="compile-btn" style="padding:4px 10px; font-size:11.5px;" onclick="compileTogether()">⚡ Compile Together</button>
       </div>
-      <textarea id="ratioRawIn" spellcheck="false" placeholder="Paste merchant ratios (one set per line), e.g.&#10;0:10.82%, 2:11.19%, 4:11.19%, 6:11.19%, 8:11.19%, 10:11.19%, 12:10.98%, 14:10.98%, 16:10.82%&#10;or  8-1, 10-2, 12-2, 14-3, 16-2, 18-2"></textarea>
+      <textarea id="ratioRawIn" spellcheck="false" placeholder="Paste merchant ratios (one set per line), e.g.&#10;XS(4/5),S(6/6X),M(7/8),L(10/12),XL(14/16),XXL(18) = 9.79% 14.58% 23.78% 29.09% 13.75% 9.01%&#10;or  0:10.82%, 2:11.19%, 4:11.19%, 6:11.19%, 8:11.19%, 10:11.19%"></textarea>
       <div class="conv-toolbar">
         <button class="primary" id="convGo">Convert Text</button>
         <button id="convEx">Example</button>
@@ -299,7 +316,7 @@
         <input type="number" step="0.1" id="metaAllow" value="0" style="width: 65px;" oninput="recalculateAll()" />
       </div>
       <div style="margin-left:auto; font-size:11.5px; color:var(--muted);">
-        Tip: Click <strong style="color:var(--accent);">All 1</strong> beside any Ratio header to fill 1 across all sizes.
+        Tip: Use <strong style="color:var(--accent);">All 1</strong>, <strong style="color:var(--green);">Copy</strong>, and <strong style="color:#d8b4fe;">Paste</strong> on top of each Ratio column.
       </div>
     </div>
 
@@ -312,7 +329,7 @@
     </div>
   </div>
 
-  <!-- Pop-up Modal for Marker Efficiency & CW -->
+  <!-- Pop-up Modal for Efficiency & CW -->
   <div id="paramModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>Marker Baseline Parameters</h2>
@@ -342,6 +359,7 @@
   let fixedEff = '';
   let fixedCW = '';
   let ratioCols = [];
+  let internalCopiedRatio = null;
 
   document.addEventListener('paste', (e) => {
     const active = document.activeElement;
@@ -581,10 +599,68 @@
     renderTable();
   }
 
-  // Fill all sizes in column cIdx with 1
   function fillAllOnes(cIdx) {
     ratioCols[cIdx].qtys = parsedRows.map(() => 1);
     renderTable();
+  }
+
+  async function copyRatioCol(cIdx, btn) {
+    const col = ratioCols[cIdx];
+    internalCopiedRatio = {
+      eff: col.eff,
+      cw: col.cw,
+      qtys: [...col.qtys]
+    };
+    const textLines = col.qtys.map(v => (v === '' || v === null || v === undefined) ? '' : v).join('\n');
+    try {
+      await navigator.clipboard.writeText(textLines);
+    } catch (e) {}
+    if (btn) {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = orig; }, 1100);
+    }
+  }
+
+  async function pasteRatioCol(cIdx, btn) {
+    let applied = false;
+    try {
+      const clipText = await navigator.clipboard.readText();
+      if (clipText && clipText.trim() !== '') {
+        const lines = clipText.replace(/\r/g, '').split('\n');
+        const parsedVals = lines.map(line => {
+          const parts = line.split('\t').map(p => p.trim());
+          const raw = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+          if (raw === '' || raw === '-') return '';
+          const n = parseFloat(raw.replace('%', ''));
+          return isNaN(n) ? '' : n;
+        });
+        if (parsedVals.some(v => v !== '')) {
+          parsedRows.forEach((_, rIdx) => {
+            ratioCols[cIdx].qtys[rIdx] = parsedVals[rIdx] !== undefined ? parsedVals[rIdx] : '';
+          });
+          applied = true;
+        }
+      }
+    } catch (e) {}
+
+    if (!applied && internalCopiedRatio) {
+      parsedRows.forEach((_, rIdx) => {
+        ratioCols[cIdx].qtys[rIdx] = internalCopiedRatio.qtys[rIdx] !== undefined ? internalCopiedRatio.qtys[rIdx] : '';
+      });
+      applied = true;
+    }
+
+    if (applied) {
+      renderTable();
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = 'Pasted!';
+        setTimeout(() => { btn.textContent = orig; }, 1100);
+      }
+    } else {
+      alert("Nothing to paste yet. Click 'Copy' on another Ratio column or copy numbers from Excel first.");
+    }
   }
 
   function stepRatio(cIdx, rIdx, delta) {
@@ -634,7 +710,11 @@
           <td>
             <div class="ratio-col-head">
               <input type="text" value="${esc(c.name)}" onchange="ratioCols[${idx}].name=this.value" />
-              <button type="button" class="fill-one-btn" onclick="fillAllOnes(${idx})" title="Fill 1 for all sizes in ${esc(c.name)}">All 1</button>
+              <div class="col-mini-btns">
+                <button type="button" class="mini-col-btn" onclick="fillAllOnes(${idx})" title="Fill 1 for all sizes">All 1</button>
+                <button type="button" class="mini-col-btn copy-btn" onclick="copyRatioCol(${idx}, this)" title="Copy this ratio column">Copy</button>
+                <button type="button" class="mini-col-btn paste-btn" onclick="pasteRatioCol(${idx}, this)" title="Paste into this ratio column">Paste</button>
+              </div>
             </div>
           </td>
         `).join('')}
@@ -716,7 +796,7 @@
       const yyPc = sumPcs > 0 ? (sumProd / sumPcs) * effFactor * cwFactor * allowMult : 0;
       const yyDz = yyPc * 12;
 
-      const dispSum = sumPcs > 0 ? (Number.isInteger(sumPcs) ? sumPcs : sumPcs.toFixed(2)) : '-';
+      const dispSum = sumPcs > 0 ? (Number.isInteger(sumPcs) ? sumPcs : +sumPcs.toFixed(2)) : '-';
       totHTML += `<td>${dispSum}</td>`;
       yyPcHTML += `<td>${sumPcs > 0 ? yyPc.toFixed(3) : '-'}</td>`;
       yyDzHTML += `<td>${sumPcs > 0 ? yyDz.toFixed(3) : '-'}</td>`;
@@ -730,9 +810,9 @@
   // =========================================================================
   var sets = [];
   var EX = [
+    'XS(4/5),S(6/6X),M(7/8),L(10/12),XL(14/16),XXL(18)  =  9.79% 14.58% 23.78% 29.09% 13.75% 9.01%',
     '0:10.82%, 2:11.19%, 4:11.19%, 6:11.19%, 8:11.19%, 10:11.19%, 12:10.98%, 14:10.98%, 16:10.82%, 18:0.21%',
-    '8-1, 10-2, 12-2, 14-3, 16-2, 18-2',
-    '0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 = 5%, 6%, 8%, 10%, 14%, 15%, 14%, 12%, 8%, 5%, 3%'
+    '8-1, 10-2, 12-2, 14-3, 16-2, 18-2'
   ].join('\n');
 
   function num(s) {
@@ -740,6 +820,31 @@
     if (/^0\.\d+\.\d+$/.test(s)) s = s.replace(/^0\./, '');
     var p = s.split('.'); if (p.length > 2) s = p[0] + '.' + p[1];
     var n = parseFloat(s); return isNaN(n) ? null : n;
+  }
+
+  function splitSizeLabels(rawLeft) {
+    var tokens = [];
+    var cur = '';
+    var depth = 0;
+    var hasCommaOrPipe = /[,|]/.test(rawLeft);
+
+    for (var i = 0; i < rawLeft.length; i++) {
+      var ch = rawLeft[i];
+      if (ch === '(') {
+        depth++;
+        cur += ch;
+      } else if (ch === ')') {
+        depth = Math.max(0, depth - 1);
+        cur += ch;
+      } else if (depth === 0 && (ch === ',' || ch === '|' || (!hasCommaOrPipe && /\s/.test(ch)))) {
+        if (cur.trim()) tokens.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.trim()) tokens.push(cur.trim());
+    return tokens;
   }
 
   function parsePairs(seg) {
@@ -755,12 +860,23 @@
 
   function parsePositional(seg) {
     var L, R, name = '';
-    var m = seg.match(/^(.*?)\(([^)]*)\)\s*$/);
-    if (m && m[2].indexOf('%') > -1 || m && /^[\d.,\s%]+$/.test(m[2])) { L = m[1]; R = m[2]; }
-    else { var i = seg.indexOf('='); if (i < 0) return null; L = seg.slice(0, i); R = seg.slice(i + 1); }
-    var pm = L.match(/^\s*([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$/);
+    var eqIdx = seg.indexOf('=');
+    if (eqIdx >= 0) {
+      L = seg.slice(0, eqIdx);
+      R = seg.slice(eqIdx + 1);
+    } else {
+      var m = seg.match(/^(.*?)\(([^()]*)\)\s*$/);
+      if (m && (m[2].indexOf('%') > -1 || /^[\d.,\s%]+$/.test(m[2]))) {
+        L = m[1];
+        R = m[2];
+      } else {
+        return null;
+      }
+    }
+    var pm = L.match(/^\s*([A-Za-z][A-Za-z0-9 _-]*?)\s*:\s*(.*)$/);
     if (pm) { name = pm[1].trim(); L = pm[2]; } else L = L.replace(/^[\s:]+/, '');
-    var labels = L.split(/[,\/|]|\s+/).map(function (x) { return x.trim() }).filter(Boolean);
+
+    var labels = splitSizeLabels(L);
     var vals = (R.match(/\d+(?:\.\d+)*/g) || []).map(num);
     if (labels.length < 2 && vals.length < 2) return null;
     var rows = [], n = Math.max(labels.length, vals.length);
@@ -813,7 +929,13 @@
         h += '<tr data-j="' + j + '"><td><input data-f="s" value="' + esc(r.s) + '"></td><td><input data-f="r" inputmode="decimal" value="' + fmt(r.r) + '"></td><td class="x"><button data-a="rm">✕</button></td></tr>';
       });
       h += '</table><div class="conv-tot"><span>Total</span><b class="' + (near ? '' : 'w') + '">' + fmt(t) + (near ? ' ✓' : '') + '</b></div>' +
-        '<div class="conv-acts"><button data-a="add">+Row</button><button data-a="norm">100%</button><button data-a="sort">Sort</button><button data-a="push" style="background:var(--purple);color:#fff;border-color:var(--purple);">→ YY</button></div></div>';
+        '<div class="conv-acts">' +
+        '<button data-a="add">+Row</button>' +
+        '<button data-a="norm">100%</button>' +
+        '<button data-a="sort">Sort</button>' +
+        '<button data-a="copyxl" style="color:var(--green);border-color:rgba(34,197,94,0.4);">Copy</button>' +
+        '<button data-a="push" style="background:var(--purple);color:#fff;border-color:var(--purple);">→ YY</button>' +
+        '</div></div>';
     });
     document.getElementById('convOut').innerHTML = h;
   }
@@ -834,7 +956,7 @@
     }
   });
 
-  convOut.addEventListener('click', function (e) {
+  convOut.addEventListener('click', async function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var c = b.closest('.conv-card'), i = +c.dataset.i, st = sets[i], a = b.dataset.a;
     if (a === 'del') sets.splice(i, 1);
@@ -842,6 +964,14 @@
     else if (a === 'add') st.rows.push({ s: '', r: null });
     else if (a === 'norm') { var t = totalSet(st); if (t > 0) st.rows.forEach(function (r) { if (r.r != null) r.r = Math.round(r.r / t * 10000) / 100 }); }
     else if (a === 'sort') st.rows.sort(function (x, y) { var p = keySort(x.s), q = keySort(y.s); return p[0] - q[0] || p[1] - q[1] || (p[2] > q[2] ? 1 : -1) });
+    else if (a === 'copyxl') {
+      var tsv = st.rows.map(function (r) { return r.s + '\t' + (r.r == null ? '' : fmt(r.r)); }).join('\n');
+      try { await navigator.clipboard.writeText(tsv); } catch (err) {}
+      var orig = b.textContent;
+      b.textContent = 'Copied!';
+      setTimeout(function () { b.textContent = orig; }, 1100);
+      return;
+    }
     else if (a === 'push') { pushSetsToYY([st]); return; }
     renderConvCards();
   });
@@ -857,12 +987,28 @@
     a.href = u; a.download = 'size-ratios.csv'; document.body.appendChild(a); a.click(); a.remove();
   };
 
-  function normSizeKey(sz) {
-    let s = String(sz).trim().toUpperCase().replace(/^SIZE\s+/i, '').replace(/["']/g, '');
-    if (s === 'XXL') s = '2XL';
-    if (s === 'XXXL') s = '3XL';
-    if (s === 'XXXXL') s = '4XL';
-    return s;
+  function getSizeMatchKeys(sz) {
+    let raw = String(sz).trim().toUpperCase().replace(/^SIZE\s+/i, '').replace(/["']/g, '');
+    const keys = new Set();
+    const addNorm = (val) => {
+      let v = val.trim();
+      if (!v) return;
+      keys.add(v);
+      if (v === 'XXL') keys.add('2XL');
+      if (v === '2XL') keys.add('XXL');
+      if (v === 'XXXL') keys.add('3XL');
+      if (v === '3XL') keys.add('XXXL');
+      if (v === 'XXXXL') keys.add('4XL');
+      if (v === '4XL') keys.add('XXXXL');
+    };
+
+    addNorm(raw);
+    const parenMatch = raw.match(/^([^(]+)\(([^)]+)\)$/);
+    if (parenMatch) {
+      addNorm(parenMatch[1]);
+      addNorm(parenMatch[2]);
+    }
+    return Array.from(keys);
   }
 
   function compileTogether() {
@@ -910,14 +1056,19 @@
       const lookup = {};
       st.rows.forEach(item => {
         if (item.s !== '' && item.r !== null && !isNaN(item.r)) {
-          lookup[normSizeKey(item.s)] = item.r;
+          getSizeMatchKeys(item.s).forEach(k => {
+            if (lookup[k] === undefined) lookup[k] = item.r;
+          });
         }
       });
 
       ratioCols[idx].name = st.name || `Ratio ${idx + 1}`;
       ratioCols[idx].qtys = parsedRows.map(tukaRow => {
-        const key = normSizeKey(tukaRow.size);
-        return lookup[key] !== undefined ? lookup[key] : '';
+        const tukaKeys = getSizeMatchKeys(tukaRow.size);
+        for (const k of tukaKeys) {
+          if (lookup[k] !== undefined) return lookup[k];
+        }
+        return '';
       });
     });
 
@@ -995,14 +1146,14 @@
       fill: { fgColor: { rgb: "FFFBEB" } },
       border: thinBorder,
       alignment: { horizontal: "center", vertical: "center" },
-      numFmt: "0.00"
+      numFmt: "General"
     };
     const sParamEdit = {
       font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "1D4ED8" } },
       fill: { fgColor: { rgb: "EFF6FF" } },
       border: thinBorder,
       alignment: { horizontal: "center", vertical: "center" },
-      numFmt: "0.00"
+      numFmt: "General"
     };
     const sColHeader = {
       font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
@@ -1046,8 +1197,9 @@
     for (let c = 6; c <= lastColIdx; c++) setCell(1, c, "", sMetaVal);
     if (lastColIdx >= 5) merges.push({ s: { r: 1, c: 5 }, e: { r: 1, c: lastColIdx } });
 
+    // Store Allowance as plain number (e.g. 5 for 5%) so editing in Excel works directly like the web input
     setCell(2, 0, "ALLOWANCE (%):", sMetaLabel);
-    setCell(2, 1, allowPct / 100, { ...sMetaVal, alignment: { horizontal: "left", vertical: "center" } }, null, "0.0%");
+    setCell(2, 1, allowPct, { ...sMetaVal, alignment: { horizontal: "left", vertical: "center" } }, null, "General");
     setCell(2, 2, "", sMetaVal);
     setCell(2, 3, "", sMetaVal);
     merges.push({ s: { r: 2, c: 1 }, e: { r: 2, c: 3 } });
@@ -1067,17 +1219,17 @@
     if (lastColIdx >= 3) merges.push({ s: { r: 4, c: 3 }, e: { r: 4, c: lastColIdx } });
 
     setCell(5, 0, "Marker Efficiency (%)", sParamLabel);
-    setCell(5, 1, fixedEff === '' ? "" : Number(fixedEff), sParamFixed, null, "0.00");
+    setCell(5, 1, fixedEff === '' ? "" : Number(fixedEff), sParamFixed);
     setCell(5, 2, "As per marker", { ...sParamFixed, font: { name: "Calibri", sz: 9, italic: true, color: { rgb: "78350F" } } });
     ratioCols.forEach((col, i) => {
-      setCell(5, 3 + i, col.eff === '' ? "" : Number(col.eff), sParamEdit, null, "0.00");
+      setCell(5, 3 + i, col.eff === '' ? "" : Number(col.eff), sParamEdit);
     });
 
     setCell(6, 0, "Cuttable Width (Inch)", sParamLabel);
-    setCell(6, 1, fixedCW === '' ? "" : Number(fixedCW), sParamFixed, null, "0.0");
+    setCell(6, 1, fixedCW === '' ? "" : Number(fixedCW), sParamFixed);
     setCell(6, 2, "As per marker", { ...sParamFixed, font: { name: "Calibri", sz: 9, italic: true, color: { rgb: "78350F" } } });
     ratioCols.forEach((col, i) => {
-      setCell(6, 3 + i, col.cw === '' ? "" : Number(col.cw), sParamEdit, null, "0.0");
+      setCell(6, 3 + i, col.cw === '' ? "" : Number(col.cw), sParamEdit);
     });
 
     const headerRowIdx = 8;
@@ -1112,14 +1264,14 @@
         fill: { fgColor: { rgb: isEven ? "FEF9C3" : "FFFBEB" } },
         border: thinBorder,
         alignment: { horizontal: "center", vertical: "center" },
-        numFmt: "#,##0"
+        numFmt: "General"
       };
       const sRatioCell = {
         font: { name: "Calibri", sz: 10, color: { rgb: "0F172A" } },
         fill: { fgColor: { rgb: rowBg } },
         border: thinBorder,
         alignment: { horizontal: "center", vertical: "center" },
-        numFmt: "#,##0.##"
+        numFmt: "General"
       };
 
       const parsedSizeNum = !isNaN(Number(row.size)) ? Number(row.size) : row.size;
@@ -1142,7 +1294,8 @@
 
     const excelTotRow = totR + 1;
     const excelYYPcRow = yyPcR + 1;
-    const multStr = allowPct > 0 ? `*(1+$B$3)` : "";
+    // Dynamic allowance multiplier in Excel: works if B3 is entered as 5 (5%) or 0.05 (5%)
+    const allowFormula = `*(1+IF(ISNUMBER($B$3),IF(ABS($B$3)<1,$B$3,$B$3/100),0))`;
 
     const sTotLabel = {
       font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
@@ -1155,7 +1308,7 @@
       fill: { fgColor: { rgb: "E2E8F0" } },
       border: thinBorder,
       alignment: { horizontal: "center", vertical: "center" },
-      numFmt: "#,##0.##"
+      numFmt: "General"
     };
     const sYYPcLabel = {
       font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "0369A1" } },
@@ -1190,7 +1343,7 @@
 
     setCell(yyPcR, 0, "Weighted YY (Yds / Pc)", sYYPcLabel);
     setCell(yyPcR, 1, "", sYYPcVal);
-    setCell(yyPcR, 2, null, sYYPcVal, `IF(C${excelTotRow}>0, (SUMPRODUCT($B$${excelStart}:$B$${excelEnd},C${excelStart}:C${excelEnd})/C${excelTotRow})${multStr}, 0)`);
+    setCell(yyPcR, 2, null, sYYPcVal, `IF(C${excelTotRow}>0, (SUMPRODUCT($B$${excelStart}:$B$${excelEnd},C${excelStart}:C${excelEnd})/C${excelTotRow})${allowFormula}, 0)`);
 
     setCell(yyDzR, 0, "Weighted YY (Yds / Dz)", sYYDzLabel);
     setCell(yyDzR, 1, "", sYYDzVal);
@@ -1204,7 +1357,7 @@
         3 + cIdx,
         null,
         sYYPcVal,
-        `IF(${colLet}${excelTotRow}>0, (SUMPRODUCT($B$${excelStart}:$B$${excelEnd},${colLet}${excelStart}:${colLet}${excelEnd})/${colLet}${excelTotRow})*IF(AND($B$6>0,${colLet}6>0),$B$6/${colLet}6,1)*IF(AND($B$7>0,${colLet}7>0),$B$7/${colLet}7,1)${multStr}, 0)`
+        `IF(${colLet}${excelTotRow}>0, (SUMPRODUCT($B$${excelStart}:$B$${excelEnd},${colLet}${excelStart}:${colLet}${excelEnd})/${colLet}${excelTotRow})*IF(AND($B$6>0,${colLet}6>0),$B$6/${colLet}6,1)*IF(AND($B$7>0,${colLet}7>0),$B$7/${colLet}7,1)${allowFormula}, 0)`
       );
       setCell(
         yyDzR,
