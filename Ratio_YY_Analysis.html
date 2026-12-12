@@ -17,6 +17,7 @@
       --purple: #a855f7;
       --green: #22c55e;
       --amber: #f59e0b;
+      --red: #f87171;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 14px; font-size: 13px; }
@@ -155,17 +156,39 @@
     td input.cell-in:focus { outline: none; border-color: var(--accent); background: #090d16; }
     td input.param-in { border-color: #475569; color: var(--amber); }
 
-    /* Ratio Column Header + All 1 / Copy / Paste Buttons */
+    /* Ratio Column Header + DQ Badge + All 1 / Copy / Paste Buttons */
     .ratio-col-head {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    }
+    .ratio-title-line {
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: wrap;
     }
     .ratio-col-head input {
       background: transparent; border: 0; color: var(--accent); font-weight: 700;
-      text-align: center; width: 88px; font-size: 11.5px;
+      text-align: center; width: 72px; font-size: 11.5px;
+    }
+    .ratio-col-head.base-qty-col input {
+      color: #fde047; width: 82px;
     }
     .ratio-col-head input:focus {
       outline: none; background: var(--bg); border-radius: 3px;
     }
+    .dq-badge {
+      font-size: 10.5px; font-weight: 700; text-transform: none;
+      padding: 1px 5px; border-radius: 4px;
+      background: rgba(148, 163, 184, 0.14); color: var(--muted);
+      white-space: nowrap;
+    }
+    .dq-badge.pos {
+      background: rgba(248, 113, 113, 0.16); color: var(--red);
+    }
+    .dq-badge.neg {
+      background: rgba(34, 197, 94, 0.16); color: var(--green);
+    }
+    .dq-badge.zero {
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+    }
+
     .col-mini-btns {
       display: inline-flex; align-items: center; gap: 3px;
     }
@@ -222,6 +245,7 @@
     tr.summary-row td { background: var(--surface-alt); font-weight: 700; font-size: 12.5px; }
     tr.yy-row td { background: rgba(56, 189, 248, 0.14); color: var(--accent); font-weight: 700; font-size: 13px; }
     tr.dz-row td { background: rgba(34, 197, 94, 0.12); color: var(--green); font-weight: 700; font-size: 12.5px; }
+    tr.dq-row td { background: rgba(168, 85, 247, 0.12); color: #e9d5ff; font-weight: 700; font-size: 12px; }
     .hidden { display: none !important; }
 
     /* Modal Pop-up for Efficiency & CW */
@@ -316,7 +340,7 @@
         <input type="number" step="0.1" id="metaAllow" value="0" style="width: 65px;" oninput="recalculateAll()" />
       </div>
       <div style="margin-left:auto; font-size:11.5px; color:var(--muted);">
-        Tip: Use <strong style="color:var(--accent);">All 1</strong>, <strong style="color:var(--green);">Copy</strong>, and <strong style="color:#d8b4fe;">Paste</strong> on top of each Ratio column.
+        <strong style="color:#fde047;">Ratio (Qty)</strong> is the baseline; <strong style="color:var(--accent);">DQ %</strong> shows YY difference vs Ratio (Qty).
       </div>
     </div>
 
@@ -360,6 +384,10 @@
   let fixedCW = '';
   let ratioCols = [];
   let internalCopiedRatio = null;
+
+  function getDefaultColName(idx) {
+    return idx === 0 ? 'Ratio (Qty)' : `Ratio ${idx}`;
+  }
 
   document.addEventListener('paste', (e) => {
     const active = document.activeElement;
@@ -576,8 +604,8 @@
   }
 
   function initRatioCols() {
-    ratioCols = [1, 2, 3, 4, 5].map(num => ({
-      name: `Ratio ${num}`,
+    ratioCols = [0, 1, 2, 3, 4].map(idx => ({
+      name: getDefaultColName(idx),
       eff: fixedEff,
       cw: fixedCW,
       qtys: parsedRows.map(() => '')
@@ -585,8 +613,9 @@
   }
 
   function addRatioColumn() {
+    const idx = ratioCols.length;
     ratioCols.push({
-      name: `Ratio ${ratioCols.length + 1}`,
+      name: getDefaultColName(idx),
       eff: fixedEff,
       cw: fixedCW,
       qtys: parsedRows.map(() => '')
@@ -708,8 +737,11 @@
         <td>Bundle</td>
         ${ratioCols.map((c, idx) => `
           <td>
-            <div class="ratio-col-head">
-              <input type="text" value="${esc(c.name)}" onchange="ratioCols[${idx}].name=this.value" />
+            <div class="ratio-col-head ${idx === 0 ? 'base-qty-col' : ''}">
+              <div class="ratio-title-line">
+                <input type="text" value="${esc(c.name)}" onchange="ratioCols[${idx}].name=this.value" />
+                ${idx > 0 ? `<span id="dqBadge_${idx}" class="dq-badge">(DQ -)</span>` : ''}
+              </div>
               <div class="col-mini-btns">
                 <button type="button" class="mini-col-btn" onclick="fillAllOnes(${idx})" title="Fill 1 for all sizes">All 1</button>
                 <button type="button" class="mini-col-btn copy-btn" onclick="copyRatioCol(${idx}, this)" title="Copy this ratio column">Copy</button>
@@ -772,14 +804,11 @@
     const baseYYPc = baseBundles > 0 ? (baseProd / baseBundles) * allowMult : 0;
     const baseYYDz = baseYYPc * 12;
 
-    let totHTML = `<tr class="summary-row"><td colspan="2" style="text-align:right;">Total Pcs / %:</td><td>${baseBundles}</td>`;
-    let yyPcHTML = `<tr class="yy-row"><td colspan="2" style="text-align:right;">Weighted YY (Yds / Pc):</td><td>${baseYYPc.toFixed(3)}</td>`;
-    let yyDzHTML = `<tr class="dz-row"><td colspan="2" style="text-align:right;">Weighted YY (Yds / Dz)${allowPct ? ` (+${allowPct}%)` : ''}:</td><td>${baseYYDz.toFixed(3)}</td>`;
-
     const fEffNum = parseFloat(fixedEff);
     const fCwNum = parseFloat(fixedCW);
 
-    ratioCols.forEach(col => {
+    // Pre-calculate all ratio columns so index 0 ("Ratio (Qty)") serves as reference for DQ %
+    const colStats = ratioCols.map(col => {
       let sumPcs = 0, sumProd = 0;
       parsedRows.forEach((r, rIdx) => {
         const q = parseFloat(col.qtys[rIdx]) || 0;
@@ -795,14 +824,49 @@
 
       const yyPc = sumPcs > 0 ? (sumProd / sumPcs) * effFactor * cwFactor * allowMult : 0;
       const yyDz = yyPc * 12;
-
-      const dispSum = sumPcs > 0 ? (Number.isInteger(sumPcs) ? sumPcs : +sumPcs.toFixed(2)) : '-';
-      totHTML += `<td>${dispSum}</td>`;
-      yyPcHTML += `<td>${sumPcs > 0 ? yyPc.toFixed(3) : '-'}</td>`;
-      yyDzHTML += `<td>${sumPcs > 0 ? yyDz.toFixed(3) : '-'}</td>`;
+      return { sumPcs, yyPc, yyDz };
     });
 
-    tfoot.innerHTML = totHTML + '</tr>' + yyPcHTML + '</tr>' + yyDzHTML + '</tr>';
+    const refRatioQtyYY = colStats.length > 0 ? colStats[0].yyPc : 0;
+
+    let totHTML = `<tr class="summary-row"><td colspan="2" style="text-align:right;">Total Pcs / %:</td><td>${baseBundles}</td>`;
+    let yyPcHTML = `<tr class="yy-row"><td colspan="2" style="text-align:right;">Weighted YY (Yds / Pc):</td><td>${baseYYPc.toFixed(3)}</td>`;
+    let yyDzHTML = `<tr class="dz-row"><td colspan="2" style="text-align:right;">Weighted YY (Yds / Dz)${allowPct ? ` (+${allowPct}%)` : ''}:</td><td>${baseYYDz.toFixed(3)}</td>`;
+    let dqHTML = `<tr class="dq-row"><td colspan="2" style="text-align:right;">DQ % vs Ratio (Qty):</td><td style="color:var(--muted);">Baseline</td>`;
+
+    colStats.forEach((st, idx) => {
+      const dispSum = st.sumPcs > 0 ? (Number.isInteger(st.sumPcs) ? st.sumPcs : +st.sumPcs.toFixed(2)) : '-';
+      totHTML += `<td>${dispSum}</td>`;
+      yyPcHTML += `<td>${st.sumPcs > 0 ? st.yyPc.toFixed(3) : '-'}</td>`;
+      yyDzHTML += `<td>${st.sumPcs > 0 ? st.yyDz.toFixed(3) : '-'}</td>`;
+
+      if (idx === 0) {
+        dqHTML += `<td style="color:#fde047;">Base (0.00%)</td>`;
+      } else {
+        const badgeEl = document.getElementById(`dqBadge_${idx}`);
+        if (st.sumPcs > 0 && refRatioQtyYY > 0) {
+          const diffPct = ((st.yyPc - refRatioQtyYY) / refRatioQtyYY) * 100;
+          const rounded = Math.abs(diffPct) < 0.005 ? 0 : diffPct;
+          const signStr = rounded > 0 ? '+' : '';
+          const formattedPct = `${signStr}${rounded.toFixed(2)}%`;
+
+          if (badgeEl) {
+            badgeEl.textContent = `(DQ ${formattedPct})`;
+            badgeEl.className = 'dq-badge ' + (rounded > 0 ? 'pos' : (rounded < 0 ? 'neg' : 'zero'));
+          }
+          const cellColor = rounded > 0 ? 'var(--red)' : (rounded < 0 ? 'var(--green)' : 'var(--accent)');
+          dqHTML += `<td style="color:${cellColor};">${formattedPct}</td>`;
+        } else {
+          if (badgeEl) {
+            badgeEl.textContent = `(DQ -)`;
+            badgeEl.className = 'dq-badge';
+          }
+          dqHTML += `<td style="color:var(--muted);">-</td>`;
+        }
+      }
+    });
+
+    tfoot.innerHTML = totHTML + '</tr>' + yyPcHTML + '</tr>' + yyDzHTML + '</tr>' + dqHTML + '</tr>';
   }
 
   // =========================================================================
@@ -894,14 +958,15 @@
         sg = sg.trim(); if (!sg) return;
         var pos = /[=(]/.test(sg) ? parsePositional(sg) : null;
         if (pos) {
-          hasPos = true; sets.push({ name: pos.name || ('Ratio ' + (sets.length + 1)), rows: pos.rows });
+          hasPos = true;
+          sets.push({ name: pos.name || getDefaultColName(sets.length), rows: pos.rows });
           if (pos.mismatch) msgs.push('Line ' + (li + 1) + ': count differs.');
         } else {
           var p = parsePairs(sg); pairs = pairs.concat(p.rows);
           p.bad.forEach(function (b) { msgs.push('Line ' + (li + 1) + ': unread "' + b + '"') });
         }
       });
-      if (pairs.length) sets.push({ name: 'Ratio ' + (sets.length + 1), rows: pairs });
+      if (pairs.length) sets.push({ name: getDefaultColName(sets.length), rows: pairs });
       var made = sets.slice(start);
       if (hasPos && made.length > 1) {
         var all = []; made.forEach(function (m) { m.rows.forEach(function (r) { all.push({ s: r.s, r: r.r }) }) });
@@ -1044,8 +1109,9 @@
     }
 
     while (ratioCols.length < targetSets.length) {
+      const idx = ratioCols.length;
       ratioCols.push({
-        name: `Ratio ${ratioCols.length + 1}`,
+        name: getDefaultColName(idx),
         eff: fixedEff,
         cw: fixedCW,
         qtys: parsedRows.map(() => '')
@@ -1062,7 +1128,7 @@
         }
       });
 
-      ratioCols[idx].name = st.name || `Ratio ${idx + 1}`;
+      ratioCols[idx].name = st.name || getDefaultColName(idx);
       ratioCols[idx].qtys = parsedRows.map(tukaRow => {
         const tukaKeys = getSizeMatchKeys(tukaRow.size);
         for (const k of tukaKeys) {
@@ -1197,7 +1263,6 @@
     for (let c = 6; c <= lastColIdx; c++) setCell(1, c, "", sMetaVal);
     if (lastColIdx >= 5) merges.push({ s: { r: 1, c: 5 }, e: { r: 1, c: lastColIdx } });
 
-    // Store Allowance as plain number (e.g. 5 for 5%) so editing in Excel works directly like the web input
     setCell(2, 0, "ALLOWANCE (%):", sMetaLabel);
     setCell(2, 1, allowPct, { ...sMetaVal, alignment: { horizontal: "left", vertical: "center" } }, null, "General");
     setCell(2, 2, "", sMetaVal);
@@ -1291,10 +1356,10 @@
     const totR = dataEndR + 1;
     const yyPcR = dataEndR + 2;
     const yyDzR = dataEndR + 3;
+    const dqRowR = dataEndR + 4;
 
     const excelTotRow = totR + 1;
     const excelYYPcRow = yyPcR + 1;
-    // Dynamic allowance multiplier in Excel: works if B3 is entered as 5 (5%) or 0.05 (5%)
     const allowFormula = `*(1+IF(ISNUMBER($B$3),IF(ABS($B$3)<1,$B$3,$B$3/100),0))`;
 
     const sTotLabel = {
@@ -1326,15 +1391,28 @@
     const sYYDzLabel = {
       font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "15803D" } },
       fill: { fgColor: { rgb: "DCFCE7" } },
-      border: doubleBottomBorder,
+      border: thinBorder,
       alignment: { horizontal: "right", vertical: "center" }
     };
     const sYYDzVal = {
       font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "15803D" } },
       fill: { fgColor: { rgb: "DCFCE7" } },
-      border: doubleBottomBorder,
+      border: thinBorder,
       alignment: { horizontal: "center", vertical: "center" },
       numFmt: "0.000"
+    };
+    const sDQLabel = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "6B21A8" } },
+      fill: { fgColor: { rgb: "F3E8FF" } },
+      border: doubleBottomBorder,
+      alignment: { horizontal: "right", vertical: "center" }
+    };
+    const sDQVal = {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "6B21A8" } },
+      fill: { fgColor: { rgb: "F3E8FF" } },
+      border: doubleBottomBorder,
+      alignment: { horizontal: "center", vertical: "center" },
+      numFmt: "+0.00%;-0.00%;0.00%"
     };
 
     setCell(totR, 0, "Total Bundles / Pcs", sTotLabel);
@@ -1348,6 +1426,10 @@
     setCell(yyDzR, 0, "Weighted YY (Yds / Dz)", sYYDzLabel);
     setCell(yyDzR, 1, "", sYYDzVal);
     setCell(yyDzR, 2, null, sYYDzVal, `C${excelYYPcRow}*12`);
+
+    setCell(dqRowR, 0, "DQ % vs Ratio (Qty)", sDQLabel);
+    setCell(dqRowR, 1, "", sDQVal);
+    setCell(dqRowR, 2, "Baseline", { ...sDQVal, numFmt: "General" });
 
     ratioCols.forEach((_, cIdx) => {
       const colLet = XLSX.utils.encode_col(3 + cIdx);
@@ -1366,15 +1448,26 @@
         sYYDzVal,
         `IF(${colLet}${excelTotRow}>0, ${colLet}${excelYYPcRow}*12, 0)`
       );
+      if (cIdx === 0) {
+        setCell(dqRowR, 3 + cIdx, 0, sDQVal);
+      } else {
+        setCell(
+          dqRowR,
+          3 + cIdx,
+          null,
+          sDQVal,
+          `IF(AND($D$${excelYYPcRow}>0,${colLet}${excelTotRow}>0), (${colLet}${excelYYPcRow}-$D$${excelYYPcRow})/$D$${excelYYPcRow}, 0)`
+        );
+      }
     });
 
-    ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: yyDzR, c: lastColIdx } });
+    ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: dqRowR, c: lastColIdx } });
     ws["!merges"] = merges;
     ws["!cols"] = [
       { wch: 24 },
       { wch: 18 },
       { wch: 16 },
-      ...ratioCols.map(() => ({ wch: 15 }))
+      ...ratioCols.map(() => ({ wch: 16 }))
     ];
     ws["!rows"] = [
       { hpt: 28 },
