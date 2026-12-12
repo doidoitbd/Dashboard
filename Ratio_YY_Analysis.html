@@ -43,11 +43,13 @@
     button.compile-btn { background: var(--purple); color: #fff; border-color: var(--purple); }
     button.compile-btn:hover { filter: brightness(1.12); color: #fff; }
     button.success { background: var(--green); color: #052e16; border-color: var(--green); }
+    button.warn-btn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.5); }
+    button.warn-btn:hover { background: var(--amber); color: #0f172a; }
     input[type="file"] { display: none; }
 
     /* Dual Side-by-Side Workspace Hub */
     .dual-hub {
-      display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; margin-bottom: 14px;
+      display: grid; grid-template-columns: 1fr 1.2fr; gap: 12px; margin-bottom: 14px;
     }
     @media (max-width: 960px) { .dual-hub { grid-template-columns: 1fr; } }
 
@@ -79,6 +81,43 @@
       cursor: pointer; transition: 0.2s; font-size: 12px;
     }
     .dropzone.dragover, .dropzone:hover { border-color: var(--accent); color: var(--text); }
+
+    /* Size Text Cleaner Bar */
+    .text-cleaner-box {
+      background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
+      border-radius: 6px; padding: 7px 9px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .cleaner-row {
+      display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+    }
+    .cleaner-row span.lbl {
+      font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+    }
+    .chip-btn {
+      padding: 2px 7px; font-size: 10.5px; border-radius: 4px;
+      background: var(--surface-alt); border: 1px solid var(--border); color: #e2e8f0;
+    }
+    .chip-btn:hover { border-color: var(--purple); color: #d8b4fe; }
+    .chip-btn.add-chip { border-color: rgba(34, 197, 94, 0.35); color: #86efac; }
+    .chip-btn.add-chip:hover { background: var(--green); color: #052e16; }
+    .mini-txt-in {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 2px 6px; border-radius: 4px; font-size: 11px; width: 88px;
+    }
+    .mini-txt-in:focus { outline: none; border-color: var(--purple); }
+
+    /* Mismatch Suggestion Banner */
+    .mismatch-banner {
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 8px; padding: 9px 12px; margin-bottom: 10px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .mismatch-info { font-size: 12px; color: #fde68a; line-height: 1.4; }
+    .mismatch-info code {
+      background: rgba(15, 23, 42, 0.7); padding: 1px 5px; border-radius: 4px;
+      color: #fff; font-family: ui-monospace, Consolas, monospace; font-size: 11px;
+    }
+    .mismatch-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
     /* Merchant Converter Mini Cards */
     .conv-toolbar {
@@ -312,7 +351,29 @@
         <h2>2. Merchant Size Ratio Converter</h2>
         <button class="compile-btn" style="padding:4px 10px; font-size:11.5px;" onclick="compileTogether()">⚡ Compile Together</button>
       </div>
-      <textarea id="ratioRawIn" spellcheck="false" placeholder="Paste merchant ratios (one set per line), e.g.&#10;XS(4/5),S(6/6X),M(7/8),L(10/12),XL(14/16),XXL(18) = 9.79% 14.58% 23.78% 29.09% 13.75% 9.01%&#10;or  0:10.82%, 2:11.19%, 4:11.19%, 6:11.19%, 8:11.19%, 10:11.19%"></textarea>
+      <textarea id="ratioRawIn" spellcheck="false" placeholder="Paste merchant ratios (one set per line), e.g.&#10;Size 3-4 yrs -9%, 4-5 yrs-13%, 5-6 yrs-13%, 6-7 yrs-13%, 7-8 yrs-13%, 8-9 yrs-9%, 9-10 yrs-9%, 10-11 yrs-9%, 26&quot;-4%, 27&quot;-4%, 28&quot;-4%&#10;or  32x34-10%, 32-34-20%, 34x34-30%"></textarea>
+      
+      <!-- Size Label Text Strip / Add Toolbar -->
+      <div class="text-cleaner-box">
+        <div class="cleaner-row">
+          <span class="lbl">✂ Strip Text:</span>
+          <button type="button" class="chip-btn" onclick="transformRatioSizes('strip', 'yrs')">- yrs / yr</button>
+          <button type="button" class="chip-btn" onclick="transformRatioSizes('strip', 'wl')">- W / L (32Wx34L→32x34)</button>
+          <button type="button" class="chip-btn" onclick="transformRatioSizes('strip', 'inch')">- &quot; / inch</button>
+          <button type="button" class="chip-btn" onclick="transformRatioSizes('strip', 'size')">- Size</button>
+          <input type="text" id="customStripText" class="mini-txt-in" placeholder="Custom remove..." />
+          <button type="button" class="chip-btn" onclick="transformRatioSizes('customStrip')">Remove</button>
+        </div>
+        <div class="cleaner-row">
+          <span class="lbl">➕ Add Text:</span>
+          <input type="text" id="customPrefixText" class="mini-txt-in" placeholder="Prefix (e.g. W)" style="width:95px;" />
+          <button type="button" class="chip-btn add-chip" onclick="transformRatioSizes('addPrefix')">+ Prefix</button>
+          <input type="text" id="customSuffixText" class="mini-txt-in" placeholder="Suffix (e.g. yrs)" style="width:105px;" />
+          <button type="button" class="chip-btn add-chip" onclick="transformRatioSizes('addSuffix')">+ Suffix</button>
+          <button type="button" class="chip-btn add-chip" onclick="transformRatioSizes('formatWL')" title="Convert 32x34 or 32-34 to 32Wx34L">32x34 → 32Wx34L</button>
+        </div>
+      </div>
+
       <div class="conv-toolbar">
         <button class="primary" id="convGo">Convert Text</button>
         <button id="convEx">Example</button>
@@ -321,6 +382,15 @@
         <span id="convMsg" style="margin-left:auto;"></span>
       </div>
       <div class="conv-grid" id="convOut"></div>
+    </div>
+  </div>
+
+  <!-- Smart Mismatch Suggestion Banner -->
+  <div id="mismatchBanner" class="mismatch-banner hidden">
+    <div id="mismatchText" class="mismatch-info"></div>
+    <div class="mismatch-actions">
+      <button type="button" class="warn-btn" onclick="applySmartFixAndRecompile()">✨ Auto-Clean Mismatched Text & Re-Match</button>
+      <button type="button" onclick="document.getElementById('mismatchBanner').classList.add('hidden')">Dismiss</button>
     </div>
   </div>
 
@@ -384,6 +454,7 @@
   let fixedCW = '';
   let ratioCols = [];
   let internalCopiedRatio = null;
+  let pendingSmartSuggestions = [];
 
   function getDefaultColName(idx) {
     return idx === 0 ? 'Ratio (Qty)' : `Ratio ${idx}`;
@@ -391,7 +462,7 @@
 
   document.addEventListener('paste', (e) => {
     const active = document.activeElement;
-    if (active && (active.id === 'ratioRawIn' || active.closest('#convOut') || active.classList.contains('cell-in') || active.closest('#paramModal'))) {
+    if (active && (active.id === 'ratioRawIn' || active.closest('#convOut') || active.classList.contains('cell-in') || active.closest('#paramModal') || active.classList.contains('mini-txt-in'))) {
       return;
     }
     const text = (e.clipboardData || window.clipboardData).getData('text');
@@ -807,7 +878,6 @@
     const fEffNum = parseFloat(fixedEff);
     const fCwNum = parseFloat(fixedCW);
 
-    // Pre-calculate all ratio columns so index 0 ("Ratio (Qty)") serves as reference for DQ %
     const colStats = ratioCols.map(col => {
       let sumPcs = 0, sumProd = 0;
       parsedRows.forEach((r, rIdx) => {
@@ -874,9 +944,9 @@
   // =========================================================================
   var sets = [];
   var EX = [
+    'Size 3-4 yrs -9%, 4-5 yrs-13%, 5-6 yrs-13%, 6-7 yrs-13%, 7-8 yrs-13%, 8-9 yrs-9%, 9-10 yrs-9%, 10-11 yrs-9%, 26"-4%, 27"-4%, 28"-4%',
     'XS(4/5),S(6/6X),M(7/8),L(10/12),XL(14/16),XXL(18)  =  9.79% 14.58% 23.78% 29.09% 13.75% 9.01%',
-    '0:10.82%, 2:11.19%, 4:11.19%, 6:11.19%, 8:11.19%, 10:11.19%, 12:10.98%, 14:10.98%, 16:10.82%, 18:0.21%',
-    '8-1, 10-2, 12-2, 14-3, 16-2, 18-2'
+    '32x34-10%, 32-34-20%, 34x34-30%'
   ].join('\n');
 
   function num(s) {
@@ -1052,28 +1122,157 @@
     a.href = u; a.download = 'size-ratios.csv'; document.body.appendChild(a); a.click(); a.remove();
   };
 
+  // =========================================================================
+  // SMART SIZE NORMALIZATION & TEXT CLEANER TOOLS
+  // =========================================================================
+  function cleanSizeLabel(str, mode, customVal = '') {
+    let s = String(str || '').trim();
+    if (mode === 'yrs') {
+      s = s.replace(/\s*\b(years?|yrs?|yr)\b\.?/gi, '').trim();
+    } else if (mode === 'wl') {
+      // Converts 32Wx34L or 32W X 34L -> 32x34
+      s = s.replace(/^(\d+(?:\.\d+)?)\s*W\s*[xX×\-\/]\s*(\d+(?:\.\d+)?)\s*L$/i, '$1x$2');
+      s = s.replace(/(\d)\s*[WwLl]\b/g, '$1');
+    } else if (mode === 'inch') {
+      s = s.replace(/["'″”]+/g, '').replace(/\s*\b(inch|inches|in)\b\.?/gi, '').trim();
+    } else if (mode === 'size') {
+      s = s.replace(/^size\s+/i, '').trim();
+    } else if (mode === 'customStrip') {
+      if (customVal) {
+        const escaped = customVal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        s = s.replace(new RegExp(escaped, 'gi'), '').trim();
+      }
+    } else if (mode === 'addPrefix') {
+      if (customVal && !s.toUpperCase().startsWith(customVal.toUpperCase())) {
+        s = customVal + s;
+      }
+    } else if (mode === 'addSuffix') {
+      if (customVal && !s.toUpperCase().endsWith(customVal.toUpperCase())) {
+        s = s + customVal;
+      }
+    } else if (mode === 'formatWL') {
+      // Converts 32x34, 32-34, 32/34 -> 32Wx34L
+      s = s.replace(/^(\d+(?:\.\d+)?)\s*[xX×\-\/]\s*(\d+(?:\.\d+)?)$/, '$1Wx$2L');
+    } else if (mode === 'autoAll') {
+      s = s.replace(/^size\s+/i, '')
+           .replace(/\s*\b(years?|yrs?|yr|months?|mos?|mo|inch|inches|in)\b\.?/gi, '')
+           .replace(/["'″”]+/g, '')
+           .replace(/^(\d+(?:\.\d+)?)\s*W\s*[xX×\-\/]\s*(\d+(?:\.\d+)?)\s*L$/i, '$1x$2')
+           .replace(/\s+/g, ' ')
+           .trim();
+    }
+    return s;
+  }
+
+  function transformRatioSizes(mode, param) {
+    const rawTxt = document.getElementById('ratioRawIn').value.trim();
+    if (rawTxt && sets.length === 0) {
+      convertRatios();
+    }
+    if (!sets.length) {
+      alert("Paste or convert Merchant Ratios first.");
+      return;
+    }
+
+    let customVal = '';
+    if (mode === 'customStrip') customVal = document.getElementById('customStripText').value;
+    else if (mode === 'addPrefix') customVal = document.getElementById('customPrefixText').value;
+    else if (mode === 'addSuffix') customVal = document.getElementById('customSuffixText').value;
+    else customVal = param || '';
+
+    const activeMode = (mode === 'strip') ? param : mode;
+
+    sets.forEach(st => {
+      st.rows.forEach(r => {
+        if (r.s) r.s = cleanSizeLabel(r.s, activeMode, customVal);
+      });
+    });
+
+    renderConvCards();
+    if (parsedRows.length > 0 && !document.getElementById('workspace').classList.contains('hidden')) {
+      pushSetsToYY(sets);
+    }
+  }
+
   function getSizeMatchKeys(sz) {
-    let raw = String(sz).trim().toUpperCase().replace(/^SIZE\s+/i, '').replace(/["']/g, '');
+    let raw = String(sz).trim().toUpperCase().replace(/^SIZE\s+/i, '').replace(/["'″”]/g, '').trim();
     const keys = new Set();
+
     const addNorm = (val) => {
       let v = val.trim();
       if (!v) return;
       keys.add(v);
+
+      // Standard alpha equivalents
       if (v === 'XXL') keys.add('2XL');
       if (v === '2XL') keys.add('XXL');
       if (v === 'XXXL') keys.add('3XL');
       if (v === '3XL') keys.add('XXXL');
       if (v === 'XXXXL') keys.add('4XL');
       if (v === '4XL') keys.add('XXXXL');
+
+      // Strip trailing age/unit descriptors (e.g. "3-4 YRS", "3-4Y", "3-4 YEARS", "26 INCH")
+      let noUnit = v.replace(/\s*\b(YEARS?|YRS?|YR|MONTHS?|MOS?|MO|INCH|INCHES|IN)\b\.?$/i, '').trim();
+      noUnit = noUnit.replace(/^(\d+(?:\.\d+)?-\d+(?:\.\d+)?)\s*Y$/i, '$1').trim();
+      if (noUnit && noUnit !== v) {
+        keys.add(noUnit);
+      }
+
+      // Normalize Waist x Inseam patterns: 32Wx34L <-> 32x34 <-> 32-34 <-> 32/34
+      const wlMatch = noUnit.match(/^(\d+(?:\.\d+)?)\s*W?\s*[X×\-\/]\s*(\d+(?:\.\d+)?)\s*L?$/i);
+      if (wlMatch) {
+        const w = wlMatch[1];
+        const l = wlMatch[2];
+        keys.add(`${w}X${l}`);
+        keys.add(`${w}-${l}`);
+        keys.add(`${w}/${l}`);
+        keys.add(`${w}WX${l}L`);
+        keys.add(`${w}W-${l}L`);
+      }
     };
 
     addNorm(raw);
+
+    // Handle parenthetical aliases like XS(4/5) -> XS and 4/5
     const parenMatch = raw.match(/^([^(]+)\(([^)]+)\)$/);
     if (parenMatch) {
       addNorm(parenMatch[1]);
       addNorm(parenMatch[2]);
     }
+
     return Array.from(keys);
+  }
+
+  function findCloseSuggestion(merchantLabel) {
+    const mClean = cleanSizeLabel(merchantLabel, 'autoAll').toUpperCase();
+    const mDigits = mClean.replace(/[^0-9A-Z]/g, '');
+    if (!mDigits) return null;
+
+    for (const tRow of parsedRows) {
+      const tClean = cleanSizeLabel(tRow.size, 'autoAll').toUpperCase();
+      const tDigits = tClean.replace(/[^0-9A-Z]/g, '');
+      if (mClean === tClean || mDigits === tDigits) {
+        return tRow.size;
+      }
+    }
+    return null;
+  }
+
+  function applySmartFixAndRecompile() {
+    sets.forEach(st => {
+      st.rows.forEach(r => {
+        if (!r.s) return;
+        const suggested = findCloseSuggestion(r.s);
+        if (suggested) {
+          r.s = suggested;
+        } else {
+          r.s = cleanSizeLabel(r.s, 'autoAll');
+        }
+      });
+    });
+    renderConvCards();
+    document.getElementById('mismatchBanner').classList.add('hidden');
+    pushSetsToYY(sets);
   }
 
   function compileTogether() {
@@ -1118,6 +1317,8 @@
       });
     }
 
+    const unmatchedItems = [];
+
     targetSets.forEach((st, idx) => {
       const lookup = {};
       st.rows.forEach(item => {
@@ -1128,15 +1329,47 @@
         }
       });
 
+      const matchedMerchantKeys = new Set();
       ratioCols[idx].name = st.name || getDefaultColName(idx);
       ratioCols[idx].qtys = parsedRows.map(tukaRow => {
         const tukaKeys = getSizeMatchKeys(tukaRow.size);
         for (const k of tukaKeys) {
-          if (lookup[k] !== undefined) return lookup[k];
+          if (lookup[k] !== undefined) {
+            matchedMerchantKeys.add(k);
+            return lookup[k];
+          }
         }
         return '';
       });
+
+      // Detect any merchant sizes that failed to match a Tukatech size
+      st.rows.forEach(item => {
+        if (!item.s || item.r === null || isNaN(item.r)) return;
+        const itemKeys = getSizeMatchKeys(item.s);
+        const wasMatched = itemKeys.some(k => matchedMerchantKeys.has(k));
+        if (!wasMatched) {
+          const sug = findCloseSuggestion(item.s);
+          unmatchedItems.push({ raw: item.s, suggested: sug });
+        }
+      });
     });
+
+    const banner = document.getElementById('mismatchBanner');
+    const bannerTxt = document.getElementById('mismatchText');
+    if (unmatchedItems.length > 0) {
+      const uniqueList = [];
+      const seenRaw = new Set();
+      unmatchedItems.forEach(u => {
+        if (!seenRaw.has(u.raw)) {
+          seenRaw.add(u.raw);
+          uniqueList.push(u.suggested ? `<code>${esc(u.raw)}</code> → <code>${esc(u.suggested)}</code>` : `<code>${esc(u.raw)}</code>`);
+        }
+      });
+      bannerTxt.innerHTML = `<strong>⚠ Size Label Mismatch Detected:</strong> Could not match ${uniqueList.join(', ')} with Tukatech sizes (<code>${parsedRows.map(r => esc(r.size)).join(', ')}</code>). Click <strong>Auto-Clean</strong> or use the <strong>Strip / Add Text</strong> buttons above.`;
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
 
     document.getElementById('statusDisplay').textContent = `Compiled ${targetSets.length} ratio set(s) with ${parsedRows.length} Tukatech sizes!`;
     renderTable();
