@@ -246,6 +246,7 @@
       <button class="tab-btn" data-target="digivision">📐 Epic DigiVision</button>
       <button class="tab-btn" data-target="plm-converter">📄 PLM / Centric Converter</button>
       <button class="tab-btn" data-target="ratio-yy">⚡ Ratio &amp; YY Analyzer</button>
+      <button class="tab-btn" data-target="cbd-overview">📋 CBD Overview</button>
     </nav>
 
     <div class="nav-actions">
@@ -330,13 +331,25 @@
             <a class="btn-newtab" href="Ratio_YY_Analysis.html" target="_blank" title="Open in New Tab">New Tab ↗</a>
           </div>
         </article>
+
+        <!-- App 5 -->
+        <article class="app-card">
+          <div>
+            <div class="card-top">
+              <div class="card-icon">📋</div>
+              <span class="tag">Costing Breakdown</span>
+            </div>
+            <h2>CBD Overview</h2>
+            <p>View CBD summary and analysis across cost components, fabric/trim breakdowns, and scenario comparisons.</p>
+          </div>
+          <div class="card-btns">
+            <button class="btn-launch" onclick="openApp('cbd-overview')">Open in Workspace</button>
+            <a class="btn-newtab" href="CBD%20Overview.html" target="_blank" title="Open in New Tab">New Tab ↗</a>
+          </div>
+        </article>
       </div>
     </div>
-     <!-- App 5-->
-<div class="dashboard-card" onclick="window.location.href='CBD%20Overview.html'">
-    <h3>CBD Overview</h3>
-    <p>View CBD summary and analysis</p>
-</div>
+
     <!-- DEVELOPER CREDIT & CONTACT FOOTER -->
     <footer class="credit-footer">
       <div class="credit-author">
@@ -355,6 +368,7 @@
   <iframe id="frame-digivision" class="workspace-frame" data-src="Epic%20DigiVision%20V3Z7.html" title="Epic DigiVision"></iframe>
   <iframe id="frame-plm-converter" class="workspace-frame" data-src="CYY%20PLM%20CEN%20Spec%20Converter%20V2.html" title="PLM & Centric Spec Converter"></iframe>
   <iframe id="frame-ratio-yy" class="workspace-frame" data-src="Ratio_YY_Analysis.html" title="Ratio & YY Analyzer + Merchant Ratio Compiler"></iframe>
+  <iframe id="frame-cbd-overview" class="workspace-frame" data-src="CBD%20Overview.html" title="CBD Overview"></iframe>
 
   <!-- SLIM FOOTER BAR WHEN INSIDE AN APP -->
   <div class="workspace-footer" id="workspaceFooter">
@@ -367,7 +381,8 @@
       'spec-aligner': { file: 'Spec%20analysis%20v1r1.html', label: 'Open Standalone ↗' },
       'digivision':   { file: 'Epic%20DigiVision%20V3Z7.html', label: 'Open Standalone ↗' },
       'plm-converter':{ file: 'CYY%20PLM%20CEN%20Spec%20Converter%20V2.html', label: 'Open Standalone ↗' },
-      'ratio-yy':     { file: 'Ratio_YY_Analysis.html', label: 'Open Standalone ↗' }
+      'ratio-yy':     { file: 'Ratio_YY_Analysis.html', label: 'Open Standalone ↗' },
+      'cbd-overview': { file: 'CBD%20Overview.html', label: 'Open Standalone ↗' }
     };
 
     const homeView = document.getElementById('homeView');
@@ -410,7 +425,7 @@
       btn.addEventListener('click', () => openApp(btn.dataset.target));
     });
 
-    // Support direct hash links (e.g. #ratio-yy)
+    // Support direct hash links (e.g. #ratio-yy or #cbd-overview)
     window.addEventListener('load', () => {
       const hash = location.hash.replace('#', '');
       if (APPS[hash]) openApp(hash);
