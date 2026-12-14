@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CBD Costing Details & Style-Wise Booking YY Extractor</title>
+  <link id="faviconLink" rel="icon" type="image/svg+xml" />
+  <!-- JSZip for extracting .xls/.xlsx files from .zip archives -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <!-- ExcelJS + FileSaver for Professional Styled Excel Export (.xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <!-- SheetJS (XLSX) for reliable reading of legacy .xls and .xlsx CBD files -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #0f766e;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --shell-bg: #fef3c7;
+      --shell-text: #92400e;
+      --trims-bg: #e0e7ff;
+      --trims-text: #3730a3;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 10px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+    .brand-logo-box {
+      background: #0f172a;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 8px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.28);
+      flex-shrink: 0;
+    }
+    .brand-logo-box svg {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+    header h1 { margin: 0; font-size: 1.12rem; font-weight: 700; letter-spacing: 0.2px; }
+    header p { margin: 2px 0 0; font-size: 0.74rem; color: #cbd5e1; }
+    .container { max-width: 1720px; margin: 12px auto; padding: 0 14px; }
+
+    /* 3-Mode Toggle Switcher Pill */
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      padding: 5px 12px;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .mode-btn:hover:not(.active) {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+    }
+    .mode-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+
+    /* Compact Upload & Controls Bar */
+    .control-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .upload-box {
+      border: 1.5px dashed #94a3b8;
+      border-radius: 6px;
+      padding: 8px 14px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 280px;
+    }
+    .upload-box:hover, .upload-box.dragover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .btn {
+      border: none;
+      border-radius: 5px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-cloud { background: #0284c7; color: #fff; }
+    .btn-cloud:hover:not(:disabled) { background: #0369a1; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #047857; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-danger:hover:not(:disabled) { background: #fecaca; }
+
+    .cloud-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+    .cloud-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .cloud-status-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cloud-status-pill label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* Compact KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .kpi-label { font-size: 0.68rem; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: 0.3px; }
+    .kpi-val { font-size: 1.12rem; font-weight: 700; color: var(--primary); margin-top: 2px; }
+    .kpi-sub { font-size: 0.7rem; color: var(--muted); margin-top: 1px; }
+
+    /* Toolbar & Filters */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 6px 11px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-weight: 600;
+      font-size: 0.76rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .filters input, .filters select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 0.77rem;
+      background: #fff;
+    }
+
+    /* High-Density Compact Tables */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      margin-bottom: 18px;
+    }
+    .table-wrap { overflow-x: auto; max-height: 75vh; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.73rem; line-height: 1.28; }
+    th {
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: 600;
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid #0f172a;
+      border-right: 1px solid #334155;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      white-space: nowrap;
+      font-size: 0.72rem;
+      letter-spacing: 0.2px;
+    }
+    td {
+      padding: 4px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    tbody tr:nth-child(even) td { background: #fafbfc; }
+    tbody tr:hover td { background: #eff6ff; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .badge-shell { background: var(--shell-bg); color: var(--shell-text); border: 1px solid #fde68a; }
+    .badge-trims { background: var(--trims-bg); color: var(--trims-text); border: 1px solid #c7d2fe; }
+    .badge-other { background: #e2e8f0; color: #334155; }
+    .style-pill {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+      border-radius: 3px;
+      padding: 1px 6px;
+      margin: 1px 3px 1px 0;
+      font-size: 0.71rem;
+      font-weight: 700;
+    }
+
+    /* Block Cards View */
+    .block-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin: 10px;
+      overflow: hidden;
+    }
+    .block-header {
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .block-title { font-weight: 700; font-size: 0.85rem; color: var(--primary); }
+    .block-meta { font-size: 0.74rem; color: var(--muted); }
+    .block-styles {
+      padding: 6px 12px;
+      background: #fffbeb;
+      border-bottom: 1px solid #fde68a;
+      font-size: 0.74rem;
+    }
+    .hidden { display: none !important; }
+    .file-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .file-chip {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .file-chip button {
+      background: none; border: none; color: #1e3a8a; cursor: pointer; font-weight: bold; padding: 0 2px; font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand-wrap">
+    <!-- Do I Do It - Simplify Today, Succeed Tomorrow Brand Logo -->
+    <div class="brand-logo-box" title="Do I Do It — Simplify Today, Succeed Tomorrow.">
+      <svg id="doIDoItLogoSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 195" role="img" aria-label="Do I Do It Logo">
+        <defs>
+          <linearGradient id="bulbBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="55%" stop-color="#0284c7"/>
+            <stop offset="100%" stop-color="#0369a1"/>
+          </linearGradient>
+          <linearGradient id="swooshBlue" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#0284c7"/>
+            <stop offset="50%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0ea5e9"/>
+          </linearGradient>
+          <linearGradient id="checkGreen" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#4d7c0f"/>
+            <stop offset="50%" stop-color="#65a30d"/>
+            <stop offset="100%" stop-color="#a3e635"/>
+          </linearGradient>
+          <linearGradient id="rayGold" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fde047"/>
+            <stop offset="100%" stop-color="#f59e0b"/>
+          </linearGradient>
+          <linearGradient id="arcOrange" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ea580c" stop-opacity="0.2"/>
+            <stop offset="25%" stop-color="#f97316"/>
+            <stop offset="55%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.05"/>
+          </linearGradient>
+          <linearGradient id="whiteSilver" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+          </linearGradient>
+        </defs>
+
+        <rect x="176" y="4" width="7" height="17" rx="3.5" fill="url(#rayGold)"/>
+        <rect x="148" y="13" width="7" height="17" rx="3.5" transform="rotate(-32 151.5 21.5)" fill="url(#rayGold)"/>
+        <rect x="204" y="13" width="7" height="17" rx="3.5" transform="rotate(32 207.5 21.5)" fill="url(#rayGold)"/>
+        <rect x="131" y="33" width="7" height="16" rx="3.5" transform="rotate(-62 134.5 41)" fill="url(#rayGold)"/>
+
+        <path d="M 142 62 C 98 76, 94 98, 126 98 C 110 92, 114 78, 145 67 Z" fill="url(#swooshBlue)"/>
+
+        <path d="M 180 28 C 156 28, 141 44, 141 64 C 141 78, 149 88, 156 97 C 160 102, 162 106, 163 110 L 197 110 C 198 106, 200 102, 204 97 C 211 88, 219 78, 219 64 C 219 44, 204 28, 180 28 Z M 180 35 C 199 35, 211 48, 211 64 C 211 75, 205 83, 198 92 C 194 97, 192 100, 191 103 L 169 103 C 168 100, 166 97, 162 92 C 155 83, 149 75, 149 64 C 149 48, 161 35, 180 35 Z" fill="url(#bulbBlue)"/>
+
+        <rect x="163" y="113" width="34" height="5.5" rx="2.75" fill="url(#bulbBlue)"/>
+        <rect x="166" y="121" width="28" height="5.5" rx="2.75" fill="url(#bulbBlue)"/>
+        <path d="M 171 129 L 189 129 C 187 134, 183 136, 180 136 C 177 136, 173 134, 171 129 Z" fill="#38bdf8"/>
+
+        <path d="M 222 33 C 266 31, 276 62, 196 89 L 196 84 C 254 61, 252 38, 220 36 Z" fill="url(#swooshBlue)"/>
+
+        <path d="M 157 62 L 166 53 L 179 67 C 194 51, 213 38, 232 32 C 214 44, 196 61, 179 84 Z" fill="url(#checkGreen)"/>
+
+        <text x="180" y="167" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-weight="900" font-style="italic" font-size="40" letter-spacing="-0.5">
+          <tspan fill="url(#whiteSilver)">Do </tspan>
+          <tspan fill="#f59e0b">I </tspan>
+          <tspan fill="url(#whiteSilver)">Do </tspan>
+          <tspan fill="url(#checkGreen)">It</tspan>
+        </text>
+
+        <path d="M 22 178 C 115 166, 245 166, 338 178 C 245 170, 115 170, 22 178 Z" fill="url(#arcOrange)"/>
+
+        <text x="180" y="191" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-weight="700" font-style="italic" font-size="13.5">
+          <tspan fill="#f1f5f9">Simplify Today, </tspan>
+          <tspan fill="#f59e0b">Succeed Tomorrow.</tspan>
+        </text>
+      </svg>
+    </div>
+
+    <div>
+      <h1>CBD Costing Details &amp; Booking YY Extractor</h1>
+      <p>High-Density Booking Table &bull; 3-Way Toggle: <strong>Basic</strong> (Consolidated Base Styles), <strong>Simple</strong> &amp; <strong>Extended</strong></p>
+    </div>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <!-- 3-Way Toggle Switch: Basic | Simple | Extended -->
+    <div class="mode-switch" title="Toggle between Basic (Ultra-Clean Base Style), Simple (8-Column), and Extended (Full Details) views">
+      <button class="mode-btn active" id="btnModeBasic" onclick="setViewMode('basic')">Basic</button>
+      <button class="mode-btn" id="btnModeSimple" onclick="setViewMode('simple')">Simple</button>
+      <button class="mode-btn" id="btnModeExtended" onclick="setViewMode('extended')">Extended</button>
+    </div>
+
+    <button class="btn btn-success" onclick="exportToProfessionalExcel()">⬇ Export Formatted Excel (.xlsx)</button>
+    <button class="btn btn-outline" onclick="exportToCSV()">⬇ Export CSV</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Upload & Action Bar -->
+  <div class="control-panel">
+    <div style="flex:1; min-width:280px;">
+      <div class="upload-box" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <span style="font-size:1.3rem;">📂</span>
+        <div>
+          <div style="font-weight:700; font-size:0.84rem; color:var(--primary);">Click or Drag &amp; Drop CBD Excel or ZIP Files (.xls, .xlsx, .zip)</div>
+          <div style="font-size:0.73rem; color:var(--muted);">Upload local CBD files or click <strong>☁ Load from Cloud</strong> to extract <code>CBD.zip</code></div>
+        </div>
+        <input type="file" id="fileInput" multiple accept=".xls,.xlsx,.csv,.zip" style="display:none" onchange="handleFiles(this.files)" />
+      </div>
+      <div class="file-chips" id="loadedFilesList"></div>
+    </div>
+
+    <div class="cloud-bar">
+      <div class="cloud-actions">
+        <button class="btn btn-cloud" id="btnLoadCloud" onclick="loadFromGitHubCloud()" title="Download and extract CBD.zip from Cloud">
+          ☁ Load from Cloud
+        </button>
+        <button class="btn btn-outline" onclick="document.getElementById('zipInput').click()">🗜 Upload ZIP</button>
+        <input type="file" id="zipInput" accept=".zip" style="display:none" onchange="handleFiles(this.files)" />
+        <button class="btn btn-danger" onclick="clearAllData()">✕ Clear All</button>
+      </div>
+      <div class="cloud-status-pill">
+        <span id="cloudStatusText">Source: Cloud (CBD.zip)</span>
+        <label title="Automatically load CBD.zip from Cloud when opening this page">
+          <input type="checkbox" id="chkAutoLoadCloud" onchange="toggleAutoLoadCloud(this.checked)" />
+          Auto-load on startup
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compact KPI Strip -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Loaded Files</div>
+      <div class="kpi-val" id="kpiFiles">0</div>
+      <div class="kpi-sub" id="kpiBuyers">Buyers: -</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Order Qty</div>
+      <div class="kpi-val" id="kpiQty">0 pcs</div>
+      <div class="kpi-sub" id="kpiDzn">0.00 Dzn</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Booking Yards</div>
+      <div class="kpi-val" id="kpiYds">0.00 yds</div>
+      <div class="kpi-sub" id="kpiYdsSplit">Shell: 0 | Trims: 0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Booking Value</div>
+      <div class="kpi-val" id="kpiVal">$0.00</div>
+      <div class="kpi-sub">USD (Booking Yds × Unit Cost)</div>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs & Filters -->
+  <div class="toolbar">
+    <div class="tabs hidden" id="extendedTabs">
+      <button class="tab-btn active" onclick="switchTab('flatTable', this)">1. Flat Booking Table (No Blocks)</button>
+      <button class="tab-btn" onclick="switchTab('styleWise', this)">2. Style-Wise Order Breakdown</button>
+      <button class="tab-btn" onclick="switchTab('blockCards', this)">3. Block Cards View</button>
+    </div>
+    <div id="modeBadge" style="font-size:0.79rem; font-weight:700; color:var(--primary);">
+      ✨ Basic View — Ultra-Clean Base Style Normalization (Color/ONL/Region/Variant Stripped)
+    </div>
+
+    <div class="filters">
+      <select id="filterFile" onchange="renderAll()">
+        <option value="ALL">All Files (0)</option>
+      </select>
+      <select id="filterType" onchange="renderAll()">
+        <option value="SHELL_TRIMS" selected>Shell + Trims (Excl. Local Trims)</option>
+        <option value="ALL">All Types (Incl. Local Trims &amp; CM)</option>
+        <option value="SHELL">SHELL Only</option>
+        <option value="TRIMS">TRIMS Only (Imported)</option>
+      </select>
+      <input type="text" id="searchBox" placeholder="Search File, Style, Supplier, Fabrication..." onkeyup="renderAll()" style="min-width:230px;" />
+    </div>
+  </div>
+
+  <!-- VIEW 1 (DEFAULT FOR BASIC & SIMPLE): Compact Flat Table Without Block -->
+  <div id="tab-flatTable" class="panel">
+    <div class="table-wrap">
+      <table id="tableFlat">
+        <thead>
+          <tr id="theadCompact">
+            <th>File</th>
+            <th id="thStyleLabel">Style (Base)</th>
+            <th>Type</th>
+            <th>Supplier</th>
+            <th>Fabrication</th>
+            <th class="num">YY (Yds/Dzn)</th>
+            <th class="num">Unit Cost ($)</th>
+            <th class="num">Total Booking Yds</th>
+          </tr>
+          <tr id="theadExtended" class="hidden">
+            <th>File</th>
+            <th>Buyer</th>
+            <th>Style (Cropped)</th>
+            <th>Raw Style Header</th>
+            <th class="num">Order Qty (Pcs)</th>
+            <th>Type</th>
+            <th>Sys Ref</th>
+            <th>Supplier</th>
+            <th>Fabrication</th>
+            <th>Account</th>
+            <th>Exp. Ship Date</th>
+            <th class="num">YY (Yds/Dzn)</th>
+            <th class="num">Unit Cost ($)</th>
+            <th class="num">Cost/Dzn ($)</th>
+            <th class="num">Total Booking Yds</th>
+            <th class="num">Total Value ($)</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyFlat"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- VIEW 2 (EXTENDED ONLY): Style-Wise Order Breakdown -->
+  <div id="tab-styleWise" class="panel hidden">
+    <div style="padding:7px 12px; background:#f0fdfa; border-bottom:1px solid #ccfbf1; font-size:0.75rem; color:#115e59;">
+      <strong>Style-Wise Order Breakdown:</strong> Expands each individual order line from the <em>Projected Order Summary</em> with cropped Uniqlo Style codes and calculates exact Style Booking Yards = <code>(Style Qty ÷ 12) × YY</code>.
+    </div>
+    <div class="table-wrap">
+      <table id="tableStyleWise">
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Buyer</th>
+            <th>Style Ref No</th>
+            <th>Style (Cropped)</th>
+            <th>Raw Style No</th>
+            <th>Dlv. Date</th>
+            <th class="num">Style Qty (Pcs)</th>
+            <th>Type</th>
+            <th>Supplier</th>
+            <th>Fabrication</th>
+            <th>Account</th>
+            <th>Exp. Ship Date</th>
+            <th class="num">YY (Yds/Dzn)</th>
+            <th class="num">Unit Cost ($)</th>
+            <th class="num">Style Booking Yds</th>
+            <th class="num">Style Value ($)</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyStyleWise"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- VIEW 3 (EXTENDED ONLY): Block Cards View -->
+  <div id="tab-blockCards" class="panel hidden" style="padding:6px 0;">
+    <div id="cardsContainer"></div>
+  </div>
+</div>
+
+<script>
+// Sync inline SVG logo as crisp browser favicon
+(function initFavicon() {
+  const svgEl = document.getElementById('doIDoItLogoSvg');
+  const fav = document.getElementById('faviconLink');
+  if (svgEl && fav) {
+    const xml = new XMLSerializer().serializeToString(svgEl);
+    fav.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  }
+})();
+
+// GitHub Cloud ZIP Configuration (Direct Raw URL — No API Rate Limit)
+const GITHUB_CLOUD_ZIP_URL = 'https://raw.githubusercontent.com/doidoitbd/Dashboard/main/CBD.zip';
+
+// Uniqlo 2-Digit Country Prefix Mapping (Simple/Extended View)
+const UNIQLO_COUNTRY_MAP = {
+  '00': 'JP', '01': 'JP', '02': 'CN', '03': 'HK', '04': 'US',
+  '05': 'KR', '06': 'GB', '07': 'EU', '08': 'CA', '09': 'AU',
+  '10': 'TW', '11': 'SG', '12': 'MY', '13': 'TH', '14': 'PH',
+  '15': 'ID', '16': 'VN', '17': 'CD', '18': 'RU', '19': 'ES',
+  '20': 'FR', '21': 'DE', '22': 'BE', '23': 'NL', '24': 'IT',
+  '25': 'SE', '26': 'DK', '36': 'IN'
+};
+
+// Region Cluster Mapping for Basic View
+const BASIC_WESTERN_REGIONS = new Set(['US', 'EU', 'CD', 'CA', 'GB', 'AU', 'RU', 'ES', 'FR', 'DE', 'BE', 'NL', 'IT', 'SE', 'DK', '04', '06', '07', '08', '09', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26']);
+const BASIC_JP_ASIA_REGIONS = new Set(['JP', 'IN', 'TW', 'LK', 'CN', 'HK', 'KR', 'SG', 'MY', 'TH', 'PH', 'ID', 'VN', '00', '01', '02', '03', '05', '10', '11', '12', '13', '14', '15', '16', '36']);
+
+let loadedWorkbooks = [];
+let currentViewMode = 'basic';
+let currentExtendedTab = 'flatTable';
+
+window.addEventListener('DOMContentLoaded', () => {
+  setupDragDrop();
+  const autoLoad = localStorage.getItem('cbd_autoload_github') === 'true';
+  document.getElementById('chkAutoLoadCloud').checked = autoLoad;
+  renderAll();
+  if (autoLoad) {
+    loadFromGitHubCloud();
+  }
+});
+
+function toggleAutoLoadCloud(enabled) {
+  localStorage.setItem('cbd_autoload_github', enabled ? 'true' : 'false');
+}
+
+async function loadFromGitHubCloud() {
+  const btn = document.getElementById('btnLoadCloud');
+  const statusEl = document.getElementById('cloudStatusText');
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Loading CBD.zip...';
+  statusEl.style.color = '#0284c7';
+  statusEl.textContent = 'Downloading CBD.zip from Cloud...';
+
+  try {
+    const res = await fetch(`${GITHUB_CLOUD_ZIP_URL}?t=${Date.now()}`);
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} — Could not fetch CBD.zip. Verify repository is Public and CBD.zip exists.`);
+    }
+
+    const buf = await res.arrayBuffer();
+    const zip = await JSZip.loadAsync(buf);
+    const zipEntries = Object.values(zip.files).filter(e =>
+      !e.dir &&
+      /\.(xls|xlsx|csv)$/i.test(e.name) &&
+      !e.name.split('/').pop().startsWith('~$') &&
+      !e.name.split('/').pop().startsWith('.')
+    );
+
+    if (zipEntries.length === 0) {
+      statusEl.style.color = '#b45309';
+      statusEl.textContent = 'CBD.zip was downloaded, but no .xls, .xlsx, or .csv files were found inside.';
+      return;
+    }
+
+    let totalIngested = 0;
+    for (const entry of zipEntries) {
+      const baseName = entry.name.split('/').pop();
+      statusEl.textContent = `Extracting ${baseName}...`;
+      const entryBuf = await entry.async('arraybuffer');
+      processExcelArrayBuffer(entryBuf, baseName);
+      totalIngested++;
+    }
+
+    updateFileDropdown();
+    renderAll();
+    statusEl.style.color = '#059669';
+    statusEl.textContent = `✅ Synced ${totalIngested} file(s) from CBD.zip (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
+  } catch (err) {
+    console.error('Cloud ZIP Load Error:', err);
+    statusEl.style.color = '#b91c1c';
+    statusEl.textContent = `⚠️ ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '☁ Load from Cloud';
+  }
+}
+
+function setupDragDrop() {
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+}
+
+function setViewMode(mode) {
+  currentViewMode = mode;
+  document.getElementById('btnModeBasic').classList.toggle('active', mode === 'basic');
+  document.getElementById('btnModeSimple').classList.toggle('active', mode === 'simple');
+  document.getElementById('btnModeExtended').classList.toggle('active', mode === 'extended');
+
+  const isExtended = mode === 'extended';
+  document.getElementById('extendedTabs').classList.toggle('hidden', !isExtended);
+  document.getElementById('modeBadge').classList.toggle('hidden', isExtended);
+  document.getElementById('theadCompact').classList.toggle('hidden', isExtended);
+  document.getElementById('theadExtended').classList.toggle('hidden', !isExtended);
+
+  if (mode === 'basic') {
+    document.getElementById('modeBadge').innerHTML = '✨ Basic View — Ultra-Clean Base Style Normalization (Color/ONL/Region/Variant Stripped)';
+    document.getElementById('thStyleLabel').textContent = 'Style (Base)';
+  } else if (mode === 'simple') {
+    document.getElementById('modeBadge').innerHTML = '📋 Simple View — Flat Booking Table (Country-Cropped Styles)';
+    document.getElementById('thStyleLabel').textContent = 'Style';
+  }
+
+  if (!isExtended) {
+    ['flatTable', 'styleWise', 'blockCards'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== 'flatTable');
+    });
+  } else {
+    ['flatTable', 'styleWise', 'blockCards'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== currentExtendedTab);
+    });
+  }
+  renderAll();
+}
+
+function switchTab(tabName, btn) {
+  currentExtendedTab = tabName;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['flatTable', 'styleWise', 'blockCards'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+  });
+}
+
+function formatStyleNumber(rawStyleStr, buyer) {
+  if (!rawStyleStr) return '-';
+  const isUniqlo = (buyer || '').toUpperCase().includes('UNIQLO');
+  const parts = rawStyleStr.split(',').map(s => s.trim()).filter(Boolean);
+  if (parts.length === 0) return '-';
+
+  const mapped = parts.map(part => {
+    if (!isUniqlo) return part;
+    const m = part.match(/^(\d{2})([A-Za-z0-9]+)(?:\s*[-–]\s*\d+|\s*\(([A-Za-z]{2})[-–]\d+\))?$/i);
+    if (m) {
+      const prefixDigits = m[1];
+      const coreCode = m[2];
+      const explicitCountry = m[3] ? m[3].toUpperCase() : null;
+      const countryCode = explicitCountry || UNIQLO_COUNTRY_MAP[prefixDigits] || prefixDigits;
+      return `${countryCode}-${coreCode}`;
+    }
+    return part;
+  });
+
+  return [...new Set(mapped)].join(', ');
+}
+
+function formatBasicStyleNumber(rawStyleStr, buyer) {
+  if (!rawStyleStr) return '-';
+  const parts = rawStyleStr.split(',').map(s => s.trim()).filter(Boolean);
+  if (parts.length === 0) return '-';
+
+  const normalized = parts.map(part => {
+    let token = part.trim();
+
+    const regMatch = token.match(/^([A-Za-z]{2})[-–]([A-Za-z0-9]+)(?:\s*[-–]\s*\d+)?$/);
+    if (regMatch) {
+      const reg = regMatch[1].toUpperCase();
+      const core = regMatch[2].toUpperCase();
+      if (BASIC_WESTERN_REGIONS.has(reg)) return `US${core}`;
+      if (BASIC_JP_ASIA_REGIONS.has(reg)) return `JP${core}`;
+      return `${reg}${core}`;
+    }
+
+    const digitRegMatch = token.match(/^(\d{2})([A-Za-z0-9]+)(?:\s*[-–]\s*\d+|\s*\(([A-Za-z]{2})[-–]\d+\))?$/);
+    if (digitRegMatch) {
+      const digits = digitRegMatch[1];
+      const core = digitRegMatch[2].toUpperCase();
+      const explicitReg = digitRegMatch[3] ? digitRegMatch[3].toUpperCase() : null;
+      const resolvedReg = explicitReg || UNIQLO_COUNTRY_MAP[digits] || digits;
+      if (BASIC_WESTERN_REGIONS.has(resolvedReg) || BASIC_WESTERN_REGIONS.has(digits)) return `US${core}`;
+      if (BASIC_JP_ASIA_REGIONS.has(resolvedReg) || BASIC_JP_ASIA_REGIONS.has(digits)) return `JP${core}`;
+      return `${resolvedReg}${core}`;
+    }
+
+    const colorSuffixMatch = token.match(/^(\d{5,9})\s*[-–]\s*[A-Za-z0-9\s\-–_]+$/);
+    if (colorSuffixMatch) {
+      return colorSuffixMatch[1];
+    }
+
+    const doubleTrailingMatch = token.match(/^([A-Za-z]+\d+)([A-Za-z])\2$/i);
+    if (doubleTrailingMatch) {
+      const baseCode = doubleTrailingMatch[1].toUpperCase();
+      const dupChar = doubleTrailingMatch[2].toUpperCase();
+      if (['B', 'C', 'D'].includes(dupChar)) {
+        return `${baseCode}B`;
+      }
+      return `${baseCode}${dupChar}`;
+    }
+
+    const singleTrailingMatch = token.match(/^([A-Za-z]+\d+)[A-Za-z]$/i);
+    if (singleTrailingMatch) {
+      return singleTrailingMatch[1].toUpperCase();
+    }
+
+    return token;
+  });
+
+  return [...new Set(normalized)].join(', ');
+}
+
+function clearAllData() {
+  loadedWorkbooks = [];
+  updateFileDropdown();
+  renderAll();
+}
+
+function removeFile(idx) {
+  loadedWorkbooks.splice(idx, 1);
+  updateFileDropdown();
+  renderAll();
+}
+
+function processExcelArrayBuffer(arrayBuffer, displayFileName) {
+  const data = new Uint8Array(arrayBuffer);
+  const wb = XLSX.read(data, { type: 'array' });
+  const sheetName = wb.SheetNames.includes('OS Costing Analysis') ? 'OS Costing Analysis' : wb.SheetNames[0];
+  const ws = wb.Sheets[sheetName];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+  const parsed = parseCBDSheet(rows, displayFileName);
+
+  const existingIdx = loadedWorkbooks.findIndex(w => w.fileName === displayFileName);
+  if (existingIdx >= 0) loadedWorkbooks[existingIdx] = parsed;
+  else loadedWorkbooks.push(parsed);
+}
+
+async function handleFiles(fileList) {
+  const files = Array.from(fileList);
+  for (const file of files) {
+    const lowerName = file.name.toLowerCase();
+    if (lowerName.endsWith('.zip')) {
+      try {
+        const zipBuffer = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(zipBuffer);
+        const entries = Object.values(zip.files).filter(entry => {
+          if (entry.dir) return false;
+          const baseName = entry.name.split('/').pop();
+          if (!baseName || baseName.startsWith('~$') || baseName.startsWith('.')) return false;
+          return /\.(xls|xlsx|csv)$/i.test(baseName);
+        });
+
+        for (const entry of entries) {
+          const baseName = entry.name.split('/').pop();
+          const buf = await entry.async('arraybuffer');
+          processExcelArrayBuffer(buf, baseName);
+        }
+      } catch (err) {
+        console.error('Error reading ZIP archive:', err);
+        alert('Could not extract ZIP archive: ' + file.name);
+      }
+    } else {
+      const buf = await file.arrayBuffer();
+      processExcelArrayBuffer(buf, file.name);
+    }
+  }
+
+  updateFileDropdown();
+  renderAll();
+  document.getElementById('fileInput').value = '';
+  document.getElementById('zipInput').value = '';
+}
+
+function parseCBDSheet(rows, fileName) {
+  const getCell = (r, c) => (rows[r] && rows[r][c] !== undefined && rows[r][c] !== null) ? String(rows[r][c]).trim() : '';
+
+  const meta = {
+    entry_id: getCell(1, 2),
+    entry_date: getCell(1, 8),
+    update_on: getCell(1, 12),
+    owned_by: getCell(2, 2),
+    file_no: getCell(4, 2) || fileName.replace(/\.[^/.]+$/, ''),
+    buyer: getCell(4, 11),
+    factory: getCell(5, 2),
+    rev_no: getCell(5, 11),
+    style_desc: getCell(7, 2),
+    season: getCell(7, 11)
+  };
+
+  const orders = [];
+  let inProj = false;
+  for (let r = 0; r < rows.length; r++) {
+    const c0 = getCell(r, 0);
+    if (c0 === 'Style Ref No') {
+      if (orders.length === 0) inProj = true;
+      continue;
+    }
+    if (inProj) {
+      if (c0 === 'Total' || c0 === 'Customs Summary' || c0 === '') {
+        inProj = false;
+        continue;
+      }
+      const rawStyle = getCell(r, 1);
+      orders.push({
+        style_ref: c0,
+        style_no_raw: rawStyle,
+        style_cropped: formatStyleNumber(rawStyle, meta.buyer),
+        style_basic: formatBasicStyleNumber(rawStyle, meta.buyer),
+        qty: parseFloat(getCell(r, 3).replace(/,/g, '')) || 0,
+        dlv_date: getCell(r, 4),
+        fob_dzn: parseFloat(getCell(r, 5)) || 0,
+        fob_pc: parseFloat(getCell(r, 6)) || 0,
+        fty_cost: parseFloat(getCell(r, 7)) || 0,
+        os_cost_id: getCell(r, 8),
+        remarks: getCell(r, 9)
+      });
+    }
+  }
+
+  const blocks = [];
+  let inCosting = false;
+  let currentBlock = null;
+  let inFabric = false;
+
+  for (let r = 0; r < rows.length; r++) {
+    const c0 = getCell(r, 0);
+    const c1 = getCell(r, 1);
+    const c4 = getCell(r, 4);
+    const c7 = getCell(r, 7);
+    const c8 = getCell(r, 8);
+    const c10 = getCell(r, 10);
+
+    if (c0 === 'Costing Details') {
+      inCosting = true;
+      continue;
+    }
+    if (['Wash Summary', 'Order Summary', 'Fabric Summary'].includes(c0)) {
+      inCosting = false;
+      if (currentBlock) { blocks.push(currentBlock); currentBlock = null; }
+      continue;
+    }
+
+    if (inCosting) {
+      if (c0.startsWith('Z') && c1.includes('Total Order Qty')) {
+        if (currentBlock) blocks.push(currentBlock);
+        const qtyMatch = c1.match(/Total Order Qty\s*=\s*([\d,\.]+)/i);
+        const qtyVal = qtyMatch ? parseFloat(qtyMatch[1].replace(/,/g, '')) : 0;
+        const styleVal = c4.replace(/^Style No\s*=\s*/i, '').trim();
+        const fileVal = c10.replace(/^File No\s*=\s*/i, '').trim() || meta.file_no;
+
+        currentBlock = {
+          os_cost_id: c0,
+          total_order_qty: qtyVal,
+          style_no_raw: styleVal,
+          style_cropped: formatStyleNumber(styleVal, meta.buyer),
+          style_basic: formatBasicStyleNumber(styleVal, meta.buyer),
+          file_no: fileVal,
+          fabrics: [],
+          final_cost: 0
+        };
+        inFabric = false;
+        continue;
+      }
+
+      if (currentBlock) {
+        if (c0 === 'System Ref No' && c1 === 'Type') {
+          inFabric = true;
+          continue;
+        }
+        if (c8 === 'Total Fabric Cost' || c0 === 'Others Details') {
+          inFabric = false;
+          continue;
+        }
+        if (inFabric && c0 !== '') {
+          const yy = parseFloat(getCell(r, 8)) || 0;
+          const unitCost = parseFloat(getCell(r, 9)) || 0;
+          const fabCostDzn = parseFloat(getCell(r, 10)) || 0;
+          const totalYds = (currentBlock.total_order_qty / 12.0) * yy;
+
+          currentBlock.fabrics.push({
+            sys_ref: c0,
+            type: c1,
+            supplier: getCell(r, 2),
+            fabrication: getCell(r, 3),
+            account: getCell(r, 6),
+            ship_date: getCell(r, 7),
+            yy_dzn: yy,
+            unit_cost: unitCost,
+            fab_cost_dzn: fabCostDzn,
+            total_yds: totalYds,
+            total_val: totalYds * unitCost,
+            remarks: getCell(r, 11),
+            fab_ref: getCell(r, 13)
+          });
+        }
+        if (c7 === 'Final Cost' || c7 === 'Total Cost') {
+          currentBlock.final_cost = parseFloat(c10) || 0;
+        }
+      }
+    }
+  }
+  if (currentBlock) blocks.push(currentBlock);
+
+  return { fileName, meta, orders, blocks };
+}
+
+function updateFileDropdown() {
+  const sel = document.getElementById('filterFile');
+  const current = sel.value;
+  sel.innerHTML = '<option value="ALL">All Files (' + loadedWorkbooks.length + ')</option>';
+  loadedWorkbooks.forEach(wb => {
+    const opt = document.createElement('option');
+    opt.value = wb.meta.file_no;
+    opt.textContent = `${wb.meta.file_no} (${wb.meta.buyer || 'N/A'})`;
+    sel.appendChild(opt);
+  });
+  if ([...sel.options].some(o => o.value === current)) sel.value = current;
+
+  const chips = document.getElementById('loadedFilesList');
+  chips.innerHTML = loadedWorkbooks.map((wb, i) => `
+    <span class="file-chip">
+      📄 ${wb.meta.file_no} (${wb.meta.buyer})
+      <button title="Remove file" onclick="removeFile(${i})">×</button>
+    </span>
+  `).join('');
+}
+
+function fmtNum(n, dec = 2) {
+  return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+function getBadgeClass(type) {
+  const t = (type || '').toUpperCase();
+  if (t === 'SHELL') return 'badge-shell';
+  if (t === 'TRIMS') return 'badge-trims';
+  return 'badge-other';
+}
+
+function matchesTypeFilter(typeStr, filterVal) {
+  const t = (typeStr || '').trim().toUpperCase();
+  if (filterVal === 'SHELL_TRIMS') return t === 'SHELL' || t === 'TRIMS';
+  if (filterVal === 'SHELL') return t === 'SHELL';
+  if (filterVal === 'TRIMS') return t === 'TRIMS';
+  return true;
+}
+
+function getFilteredData() {
+  const fileFilter = document.getElementById('filterFile').value;
+  const typeFilter = document.getElementById('filterType').value;
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+
+  const filteredWorkbooks = loadedWorkbooks.filter(wb => fileFilter === 'ALL' || wb.meta.file_no === fileFilter);
+
+  const flatRows = [];
+  const styleWiseRows = [];
+  const filteredBlocks = [];
+
+  let uniqueBlockSet = new Set();
+  let totalOrderQty = 0;
+  let totalShellYds = 0;
+  let totalTrimsYds = 0;
+  let totalBookingVal = 0;
+  let buyersSet = new Set();
+
+  filteredWorkbooks.forEach(wb => {
+    if (wb.meta.buyer) buyersSet.add(wb.meta.buyer);
+
+    wb.blocks.forEach(blk => {
+      const matchingFabs = blk.fabrics.filter(f => {
+        if (!matchesTypeFilter(f.type, typeFilter)) return false;
+        if (!q) return true;
+        const hay = `${wb.meta.file_no} ${wb.meta.buyer} ${blk.os_cost_id} ${blk.style_basic} ${blk.style_cropped} ${blk.style_no_raw} ${f.type} ${f.supplier} ${f.fabrication} ${f.account} ${f.ship_date}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (matchingFabs.length > 0) {
+        const blockKey = `${wb.meta.file_no}__${blk.os_cost_id}`;
+        if (!uniqueBlockSet.has(blockKey)) {
+          uniqueBlockSet.add(blockKey);
+          totalOrderQty += blk.total_order_qty;
+        }
+
+        filteredBlocks.push({ meta: wb.meta, block: blk, fabrics: matchingFabs });
+
+        matchingFabs.forEach(f => {
+          if (f.type.toUpperCase() === 'SHELL') totalShellYds += f.total_yds;
+          else totalTrimsYds += f.total_yds;
+          totalBookingVal += f.total_val;
+
+          flatRows.push({
+            file_no: wb.meta.file_no,
+            buyer: wb.meta.buyer,
+            season: wb.meta.season,
+            os_cost_id: blk.os_cost_id,
+            block_qty: blk.total_order_qty,
+            style_basic: blk.style_basic,
+            style_cropped: blk.style_cropped,
+            style_no_raw: blk.style_no_raw,
+            ...f
+          });
+        });
+      }
+    });
+
+    const blockMap = {};
+    wb.blocks.forEach(b => { blockMap[b.os_cost_id] = b; });
+
+    wb.orders.forEach(ord => {
+      const blk = blockMap[ord.os_cost_id];
+      if (!blk) return;
+      blk.fabrics.forEach(f => {
+        if (!matchesTypeFilter(f.type, typeFilter)) return;
+        const styleYds = (ord.qty / 12.0) * f.yy_dzn;
+        const styleVal = styleYds * f.unit_cost;
+
+        if (q) {
+          const hay = `${wb.meta.file_no} ${wb.meta.buyer} ${ord.style_ref} ${ord.style_basic} ${ord.style_cropped} ${ord.style_no_raw} ${ord.os_cost_id} ${f.type} ${f.supplier} ${f.fabrication}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+
+        styleWiseRows.push({
+          file_no: wb.meta.file_no,
+          buyer: wb.meta.buyer,
+          style_ref: ord.style_ref,
+          style_basic: ord.style_basic,
+          style_cropped: ord.style_cropped,
+          style_no_raw: ord.style_no_raw,
+          dlv_date: ord.dlv_date,
+          style_qty: ord.qty,
+          os_cost_id: ord.os_cost_id,
+          type: f.type,
+          supplier: f.supplier,
+          fabrication: f.fabrication,
+          account: f.account,
+          ship_date: f.ship_date,
+          yy_dzn: f.yy_dzn,
+          unit_cost: f.unit_cost,
+          style_yds: styleYds,
+          style_val: styleVal
+        });
+      });
+    });
+  });
+
+  return {
+    filteredWorkbooks,
+    flatRows,
+    styleWiseRows,
+    filteredBlocks,
+    stats: {
+      filesCount: filteredWorkbooks.length,
+      buyers: [...buyersSet].join(', ') || '-',
+      totalOrderQty,
+      totalShellYds,
+      totalTrimsYds,
+      totalYds: totalShellYds + totalTrimsYds,
+      totalBookingVal
+    }
+  };
+}
+
+function renderAll() {
+  const { flatRows, styleWiseRows, filteredBlocks, stats } = getFilteredData();
+  const isBasic = currentViewMode === 'basic';
+  const isSimple = currentViewMode === 'simple';
+
+  document.getElementById('kpiFiles').textContent = stats.filesCount;
+  document.getElementById('kpiBuyers').textContent = 'Buyers: ' + stats.buyers;
+  document.getElementById('kpiQty').textContent = fmtNum(stats.totalOrderQty, 0) + ' pcs';
+  document.getElementById('kpiDzn').textContent = fmtNum(stats.totalOrderQty / 12, 2) + ' Dzn';
+  document.getElementById('kpiYds').textContent = fmtNum(stats.totalYds, 2) + ' yds';
+  document.getElementById('kpiYdsSplit').textContent = `Shell: ${fmtNum(stats.totalShellYds, 1)} | Trims: ${fmtNum(stats.totalTrimsYds, 1)}`;
+  document.getElementById('kpiVal').textContent = '$' + fmtNum(stats.totalBookingVal, 2);
+
+  const tbodyFlat = document.getElementById('tbodyFlat');
+  const colSpan = (isBasic || isSimple) ? 8 : 16;
+
+  if (flatRows.length === 0) {
+    tbodyFlat.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:26px; color:#64748b;">No data loaded yet. Click <strong>☁ Load from Cloud</strong> or drop local CBD Excel/ZIP files above.</td></tr>`;
+  } else if (isBasic || isSimple) {
+    tbodyFlat.innerHTML = flatRows.map(r => {
+      const displayStyle = isBasic ? r.style_basic : r.style_cropped;
+      return `
+        <tr>
+          <td style="white-space:nowrap;"><strong>${r.file_no}</strong></td>
+          <td style="max-width:190px; font-weight:700; color:#1e3a8a;" title="Raw: ${r.style_no_raw}">${displayStyle}</td>
+          <td><span class="badge ${getBadgeClass(r.type)}">${r.type}</span></td>
+          <td style="max-width:210px;">${r.supplier || '-'}</td>
+          <td style="max-width:340px;">${r.fabrication || '-'}</td>
+          <td class="num"><strong>${fmtNum(r.yy_dzn, 4)}</strong></td>
+          <td class="num">${fmtNum(r.unit_cost, 4)}</td>
+          <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(r.total_yds, 2)}</td>
+        </tr>
+      `;
+    }).join('');
+  } else {
+    tbodyFlat.innerHTML = flatRows.map(r => `
+      <tr>
+        <td style="white-space:nowrap;"><strong>${r.file_no}</strong></td>
+        <td>${r.buyer}</td>
+        <td style="font-weight:700; color:#1e3a8a;">${r.style_cropped}</td>
+        <td style="max-width:200px; font-size:0.68rem; color:#475569;">${r.style_no_raw}</td>
+        <td class="num">${fmtNum(r.block_qty, 0)}</td>
+        <td><span class="badge ${getBadgeClass(r.type)}">${r.type}</span></td>
+        <td style="white-space:nowrap;">${r.sys_ref}</td>
+        <td style="max-width:190px;">${r.supplier || '-'}</td>
+        <td style="max-width:250px;">${r.fabrication || '-'}</td>
+        <td style="white-space:nowrap;">${r.account || '-'}</td>
+        <td style="white-space:nowrap;">${r.ship_date || '-'}</td>
+        <td class="num"><strong>${fmtNum(r.yy_dzn, 4)}</strong></td>
+        <td class="num">${fmtNum(r.unit_cost, 4)}</td>
+        <td class="num">${fmtNum(r.fab_cost_dzn, 4)}</td>
+        <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(r.total_yds, 2)}</td>
+        <td class="num">$${fmtNum(r.total_val, 2)}</td>
+      </tr>
+    `).join('');
+  }
+
+  const tbody2 = document.getElementById('tbodyStyleWise');
+  if (styleWiseRows.length === 0) {
+    tbody2.innerHTML = '<tr><td colspan="16" style="text-align:center; padding:20px; color:#64748b;">No style-wise breakdown rows found.</td></tr>';
+  } else {
+    tbody2.innerHTML = styleWiseRows.map(r => `
+      <tr>
+        <td style="white-space:nowrap;"><strong>${r.file_no}</strong></td>
+        <td>${r.buyer}</td>
+        <td style="white-space:nowrap;">${r.style_ref}</td>
+        <td style="font-weight:700; color:#1e3a8a;">${r.style_cropped}</td>
+        <td style="font-size:0.68rem; color:#475569;">${r.style_no_raw}</td>
+        <td style="white-space:nowrap;">${r.dlv_date}</td>
+        <td class="num">${fmtNum(r.style_qty, 0)}</td>
+        <td><span class="badge ${getBadgeClass(r.type)}">${r.type}</span></td>
+        <td style="max-width:190px;">${r.supplier || '-'}</td>
+        <td style="max-width:240px;">${r.fabrication || '-'}</td>
+        <td style="white-space:nowrap;">${r.account || '-'}</td>
+        <td style="white-space:nowrap;">${r.ship_date || '-'}</td>
+        <td class="num"><strong>${fmtNum(r.yy_dzn, 4)}</strong></td>
+        <td class="num">${fmtNum(r.unit_cost, 4)}</td>
+        <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(r.style_yds, 2)}</td>
+        <td class="num">$${fmtNum(r.style_val, 2)}</td>
+      </tr>
+    `).join('');
+  }
+
+  const cardsDiv = document.getElementById('cardsContainer');
+  if (filteredBlocks.length === 0) {
+    cardsDiv.innerHTML = '<div style="text-align:center; padding:20px; color:#64748b;">No blocks to display.</div>';
+  } else {
+    cardsDiv.innerHTML = filteredBlocks.map(item => {
+      const { meta, block, fabrics } = item;
+      const croppedList = block.style_cropped.split(',').map(s => s.trim()).filter(Boolean);
+      return `
+        <div class="block-card">
+          <div class="block-header">
+            <div>
+              <span class="block-title">${meta.file_no} &bull; ${block.os_cost_id}</span>
+              <span class="block-meta"> &nbsp;|&nbsp; Buyer: <strong>${meta.buyer}</strong> &nbsp;|&nbsp; Season: ${meta.season} &nbsp;|&nbsp; Factory: ${meta.factory}</span>
+            </div>
+            <div>
+              <span style="background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:4px; font-weight:700; font-size:0.74rem;">
+                Order Qty = ${fmtNum(block.total_order_qty, 0)} Pcs (${fmtNum(block.total_order_qty/12, 2)} Dzn)
+              </span>
+            </div>
+          </div>
+          <div class="block-styles">
+            <strong>Style:</strong> ${croppedList.map(st => `<span class="style-pill">${st}</span>`).join('')}
+            <span style="font-size:0.68rem; color:#78350f; margin-left:6px;">(Raw: ${block.style_no_raw})</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Sys Ref</th>
+                  <th>Supplier</th>
+                  <th>Fabrication</th>
+                  <th>Account</th>
+                  <th>Exp. Ship Date</th>
+                  <th class="num">YY (Yds/Dzn)</th>
+                  <th class="num">Unit Cost ($)</th>
+                  <th class="num">Total Booking Yds</th>
+                  <th class="num">Total Value ($)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${fabrics.map(f => `
+                  <tr>
+                    <td><span class="badge ${getBadgeClass(f.type)}">${f.type}</span></td>
+                    <td>${f.sys_ref}</td>
+                    <td>${f.supplier || '-'}</td>
+                    <td>${f.fabrication || '-'}</td>
+                    <td>${f.account || '-'}</td>
+                    <td>${f.ship_date || '-'}</td>
+                    <td class="num"><strong>${fmtNum(f.yy_dzn, 4)}</strong></td>
+                    <td class="num">${fmtNum(f.unit_cost, 4)}</td>
+                    <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(f.total_yds, 2)}</td>
+                    <td class="num">$${fmtNum(f.total_val, 2)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+async function exportToProfessionalExcel() {
+  const { flatRows, styleWiseRows, stats } = getFilteredData();
+  if (flatRows.length === 0) {
+    alert('No data available to export. Please load at least one CBD file first.');
+    return;
+  }
+
+  const isBasic = currentViewMode === 'basic';
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Do I Do It - CBD Booking YY Extractor';
+  workbook.created = new Date();
+
+  const reportDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const thinBorder = {
+    top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+  };
+
+  // =========================================================================
+  // SHEET 1: BOOKING SUMMARY (Filter-Reactive Row 4 KPIs + 8 Clean Columns)
+  // =========================================================================
+  const ws1 = workbook.addWorksheet('Booking_Summary', {
+    views: [{ state: 'frozen', ySplit: 6, showGridLines: true }],
+    pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+  });
+
+  const startRow1 = 7;
+  const endRow1 = startRow1 + flatRows.length - 1;
+
+  ws1.mergeCells('A1:H1');
+  const titleCell1 = ws1.getCell('A1');
+  titleCell1.value = 'DO I DO IT  |  FABRIC & TRIMS BOOKING CONSUMPTION (YY) SUMMARY REPORT';
+  titleCell1.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+  titleCell1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+  titleCell1.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  ws1.getRow(1).height = 28;
+
+  ws1.mergeCells('A2:H2');
+  const subCell1 = ws1.getCell('A2');
+  subCell1.value = `Generated: ${reportDate}   |   View Mode: ${currentViewMode.toUpperCase()}   |   Buyers: ${stats.buyers}   |   Files: ${stats.filesCount}   |   Filter: ${document.getElementById('filterType').selectedOptions[0].text}`;
+  subCell1.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF334155' } };
+  subCell1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+  subCell1.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  ws1.getRow(2).height = 20;
+
+  ws1.getRow(3).height = 16;
+  ws1.getRow(4).height = 22;
+
+  const kpiBlocks = [
+    {
+      col: 'A',
+      label: 'VISIBLE LINE ITEMS',
+      formula: `SUBTOTAL(103, A${startRow1}:A${endRow1})`,
+      fmt: '#,##0'
+    },
+    {
+      col: 'B',
+      label: 'SHELL BOOKING (YDS)',
+      formula: `SUMPRODUCT((C${startRow1}:C${endRow1}="SHELL")*SUBTOTAL(109,OFFSET(H${startRow1},ROW(H${startRow1}:H${endRow1})-ROW(H${startRow1}),0,1)))`,
+      fmt: '#,##0.00'
+    },
+    {
+      col: 'C',
+      label: 'TRIMS BOOKING (YDS)',
+      formula: `SUMPRODUCT((C${startRow1}:C${endRow1}="TRIMS")*SUBTOTAL(109,OFFSET(H${startRow1},ROW(H${startRow1}:H${endRow1})-ROW(H${startRow1}),0,1)))`,
+      fmt: '#,##0.00'
+    },
+    {
+      col: 'D',
+      label: 'AVG YY (YDS/DZN)',
+      formula: `IFERROR(SUBTOTAL(101, F${startRow1}:F${endRow1}), 0)`,
+      fmt: '#,##0.0000'
+    },
+    {
+      col: 'E',
+      label: 'AVG UNIT COST ($)',
+      formula: `IFERROR(SUBTOTAL(101, G${startRow1}:G${endRow1}), 0)`,
+      fmt: '$#,##0.0000'
+    },
+    {
+      col: 'F',
+      label: 'WEIGHTED COST ($/YD)',
+      formula: `IFERROR(H4/G4, 0)`,
+      fmt: '$#,##0.0000'
+    },
+    {
+      col: 'G',
+      label: 'TOTAL BOOKING (YDS)',
+      formula: `SUBTOTAL(109, H${startRow1}:H${endRow1})`,
+      fmt: '#,##0.00'
+    },
+    {
+      col: 'H',
+      label: 'TOTAL BOOKING VALUE ($)',
+      formula: `SUMPRODUCT(G${startRow1}:G${endRow1}, SUBTOTAL(109,OFFSET(H${startRow1},ROW(H${startRow1}:H${endRow1})-ROW(H${startRow1}),0,1)))`,
+      fmt: '$#,##0.00'
+    }
+  ];
+
+  kpiBlocks.forEach(k => {
+    const lbl = ws1.getCell(`${k.col}3`);
+    lbl.value = k.label;
+    lbl.font = { name: 'Calibri', size: 8, bold: true, color: { argb: 'FF475569' } };
+    lbl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+    lbl.alignment = { horizontal: 'center', vertical: 'middle' };
+    lbl.border = { top: thinBorder.top, left: thinBorder.left, right: thinBorder.right };
+
+    const val = ws1.getCell(`${k.col}4`);
+    val.value = { formula: k.formula };
+    val.numFmt = k.fmt;
+    val.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1E3A8A' } };
+    val.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+    val.alignment = { horizontal: 'center', vertical: 'middle' };
+    val.border = { bottom: { style: 'medium', color: { argb: 'FF94A3B8' } }, left: thinBorder.left, right: thinBorder.right };
+  });
+
+  ws1.getRow(5).height = 8;
+
+  const headers1 = ['File', isBasic ? 'Style (Base)' : 'Style', 'Type', 'Supplier', 'Fabrication', 'YY (Yds/Dzn)', 'Unit Cost ($)', 'Total Booking Yds'];
+  const headerRow1 = ws1.getRow(6);
+  headerRow1.height = 24;
+  headers1.forEach((h, idx) => {
+    const cell = headerRow1.getCell(idx + 1);
+    cell.value = h;
+    cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+    cell.alignment = { vertical: 'middle', horizontal: idx >= 5 ? 'right' : 'left', wrapText: true };
+    cell.border = thinBorder;
+  });
+
+  ws1.autoFilter = { from: 'A6', to: `H${endRow1}` };
+
+  flatRows.forEach((r, i) => {
+    const rowIdx = startRow1 + i;
+    const row = ws1.getRow(rowIdx);
+    const isEven = i % 2 === 1;
+    const rowBg = isEven ? 'FFF8FAFC' : 'FFFFFFFF';
+
+    row.values = [
+      r.file_no,
+      isBasic ? r.style_basic : r.style_cropped,
+      r.type,
+      r.supplier || '-',
+      r.fabrication || '-',
+      Number(r.yy_dzn.toFixed(4)),
+      Number(r.unit_cost.toFixed(4)),
+      Number(r.total_yds.toFixed(2))
+    ];
+
+    row.eachCell((cell, colNumber) => {
+      cell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF1E293B' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: rowBg } };
+      cell.border = thinBorder;
+      cell.alignment = { vertical: 'middle', wrapText: colNumber === 2 || colNumber === 4 || colNumber === 5 };
+
+      if (colNumber === 1) cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
+      if (colNumber === 2) cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF1E3A8A' } };
+      if (colNumber === 3) {
+        const isShell = (r.type || '').toUpperCase() === 'SHELL';
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        cell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: isShell ? 'FF92400E' : 'FF3730A3' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: isShell ? 'FFFEF3C7' : 'FFE0E7FF' } };
+      }
+      if (colNumber === 6) { cell.numFmt = '#,##0.0000'; cell.alignment = { vertical: 'middle', horizontal: 'right' }; }
+      if (colNumber === 7) { cell.numFmt = '$#,##0.0000'; cell.alignment = { vertical: 'middle', horizontal: 'right' }; }
+      if (colNumber === 8) {
+        cell.numFmt = '#,##0.00';
+        cell.alignment = { vertical: 'middle', horizontal: 'right' };
+        cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF0F766E' } };
+      }
+    });
+  });
+
+  const totalRowIdx1 = endRow1 + 1;
+  const totalRow1 = ws1.getRow(totalRowIdx1);
+  totalRow1.height = 24;
+  totalRow1.getCell(1).value = 'FILTERED TOTAL';
+  totalRow1.getCell(2).value = { formula: `SUBTOTAL(103, A${startRow1}:A${endRow1}) & " Items"` };
+  totalRow1.getCell(8).value = { formula: `SUBTOTAL(109, H${startRow1}:H${endRow1})` };
+
+  for (let c = 1; c <= 8; c++) {
+    const cell = totalRow1.getCell(c);
+    cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+    cell.border = {
+      top: { style: 'medium', color: { argb: 'FF1E3A8A' } },
+      bottom: { style: 'double', color: { argb: 'FF1E3A8A' } },
+      left: thinBorder.left,
+      right: thinBorder.right
+    };
+    if (c === 8) {
+      cell.numFmt = '#,##0.00';
+      cell.alignment = { vertical: 'middle', horizontal: 'right' };
+      cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF1E3A8A' } };
+    }
+  }
+
+  ws1.columns = [
+    { width: 17 },
+    { width: 24 },
+    { width: 17 },
+    { width: 34 },
+    { width: 48 },
+    { width: 18 },
+    { width: 18 },
+    { width: 21 }
+  ];
+
+  // =========================================================================
+  // SHEET 2: EXTENDED FULL ANALYSIS
+  // =========================================================================
+  const ws2 = workbook.addWorksheet('Extended_Costing_Details', {
+    views: [{ state: 'frozen', ySplit: 4, showGridLines: true }],
+    pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+  });
+
+  ws2.mergeCells('A1:P1');
+  const t2 = ws2.getCell('A1');
+  t2.value = 'DO I DO IT  |  EXTENDED CBD COSTING & BOOKING VALUATION REPORT';
+  t2.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+  t2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+  t2.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  ws2.getRow(1).height = 26;
+
+  ws2.mergeCells('A2:P2');
+  const s2 = ws2.getCell('A2');
+  s2.value = `Report Date: ${reportDate}  |  Includes Basic Base Style, Country-Cropped Style, Order Quantities, Sys Refs & USD Values`;
+  s2.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF334155' } };
+  s2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0FDFA' } };
+  ws2.getRow(2).height = 18;
+  ws2.getRow(3).height = 6;
+
+  const headers2 = [
+    'File', 'Buyer', 'Style (Basic Base)', 'Style (Cropped)', 'Raw Style Header', 'Order Qty (Pcs)',
+    'Type', 'Sys Ref', 'Supplier', 'Fabrication', 'Account', 'Exp. Ship Date',
+    'YY (Yds/Dzn)', 'Unit Cost ($)', 'Total Booking Yds', 'Total Value ($)'
+  ];
+  const hRow2 = ws2.getRow(4);
+  hRow2.height = 23;
+  headers2.forEach((h, idx) => {
+    const cell = hRow2.getCell(idx + 1);
+    cell.value = h;
+    cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+    cell.alignment = { vertical: 'middle', horizontal: (idx === 5 || idx >= 12) ? 'right' : 'left' };
+    cell.border = thinBorder;
+  });
+
+  const startRow2 = 5;
+  const endRow2 = startRow2 + flatRows.length - 1;
+  ws2.autoFilter = { from: 'A4', to: `P${endRow2}` };
+
+  flatRows.forEach((r, i) => {
+    const row = ws2.getRow(startRow2 + i);
+    const bg = i % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+    row.values = [
+      r.file_no, r.buyer, r.style_basic, r.style_cropped, r.style_no_raw, r.block_qty,
+      r.type, r.sys_ref, r.supplier || '-', r.fabrication || '-', r.account || '-',
+      r.ship_date || '-', Number(r.yy_dzn.toFixed(4)), Number(r.unit_cost.toFixed(4)),
+      Number(r.total_yds.toFixed(2)), Number(r.total_val.toFixed(2))
+    ];
+    row.eachCell((cell, colNumber) => {
+      cell.font = { name: 'Calibri', size: 9, color: { argb: 'FF1E293B' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+      cell.border = thinBorder;
+      cell.alignment = { vertical: 'middle', wrapText: [3, 4, 5, 9, 10].includes(colNumber) };
+      if (colNumber === 6) { cell.numFmt = '#,##0'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+      if (colNumber === 13) { cell.numFmt = '#,##0.0000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+      if (colNumber === 14) { cell.numFmt = '$#,##0.0000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+      if (colNumber === 15) { cell.numFmt = '#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; cell.font = { name: 'Calibri', size: 9, bold: true }; }
+      if (colNumber === 16) { cell.numFmt = '$#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; cell.font = { name: 'Calibri', size: 9, bold: true }; }
+    });
+  });
+
+  const totRow2 = ws2.getRow(endRow2 + 1);
+  totRow2.height = 22;
+  totRow2.getCell(1).value = 'TOTAL';
+  totRow2.getCell(15).value = { formula: `SUBTOTAL(109, O${startRow2}:O${endRow2})` };
+  totRow2.getCell(16).value = { formula: `SUBTOTAL(109, P${startRow2}:P${endRow2})` };
+  for (let c = 1; c <= 16; c++) {
+    const cell = totRow2.getCell(c);
+    cell.font = { name: 'Calibri', size: 9.5, bold: true };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+    cell.border = { top: { style: 'medium', color: { argb: 'FF0F766E' } }, bottom: { style: 'double', color: { argb: 'FF0F766E' } }, left: thinBorder.left, right: thinBorder.right };
+    if (c === 15) { cell.numFmt = '#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+    if (c === 16) { cell.numFmt = '$#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+  }
+
+  ws2.columns = [
+    { width: 14 }, { width: 13 }, { width: 20 }, { width: 22 }, { width: 28 }, { width: 15 },
+    { width: 11 }, { width: 15 }, { width: 30 }, { width: 42 }, { width: 18 },
+    { width: 14 }, { width: 14 }, { width: 14 }, { width: 18 }, { width: 18 }
+  ];
+
+  // =========================================================================
+  // SHEET 3: STYLE-WISE ORDER BREAKDOWN
+  // =========================================================================
+  if (styleWiseRows.length > 0) {
+    const ws3 = workbook.addWorksheet('Style_Wise_Order_YY', {
+      views: [{ state: 'frozen', ySplit: 4, showGridLines: true }],
+      pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+    });
+
+    ws3.mergeCells('A1:M1');
+    const t3 = ws3.getCell('A1');
+    t3.value = 'DO I DO IT  |  STYLE-WISE ORDER LEVEL BOOKING YY BREAKDOWN';
+    t3.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+    t3.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+    t3.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    ws3.getRow(1).height = 26;
+
+    ws3.mergeCells('A2:M2');
+    ws3.getCell('A2').value = `Granular Style Ref & Delivery Date level booking yardage: (Style Qty / 12) × Block YY`;
+    ws3.getCell('A2').font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF334155' } };
+    ws3.getRow(2).height = 18;
+    ws3.getRow(3).height = 6;
+
+    const headers3 = [
+      'File', 'Buyer', 'Style Ref', 'Style (Base)', 'Raw Style No', 'Dlv. Date',
+      'Style Qty (Pcs)', 'Type', 'Supplier', 'Fabrication', 'YY (Yds/Dzn)', 'Unit Cost ($)', 'Style Booking Yds'
+    ];
+    const hRow3 = ws3.getRow(4);
+    hRow3.height = 23;
+    headers3.forEach((h, idx) => {
+      const cell = hRow3.getCell(idx + 1);
+      cell.value = h;
+      cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+      cell.alignment = { vertical: 'middle', horizontal: (idx === 6 || idx >= 10) ? 'right' : 'left' };
+      cell.border = thinBorder;
+    });
+
+    const startRow3 = 5;
+    const endRow3 = startRow3 + styleWiseRows.length - 1;
+    ws3.autoFilter = { from: 'A4', to: `M${endRow3}` };
+
+    styleWiseRows.forEach((r, i) => {
+      const row = ws3.getRow(startRow3 + i);
+      const bg = i % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+      row.values = [
+        r.file_no, r.buyer, r.style_ref, r.style_basic, r.style_no_raw, r.dlv_date,
+        r.style_qty, r.type, r.supplier || '-', r.fabrication || '-',
+        Number(r.yy_dzn.toFixed(4)), Number(r.unit_cost.toFixed(4)), Number(r.style_yds.toFixed(2))
+      ];
+      row.eachCell((cell, colNumber) => {
+        cell.font = { name: 'Calibri', size: 9, color: { argb: 'FF1E293B' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+        cell.border = thinBorder;
+        cell.alignment = { vertical: 'middle', wrapText: [4, 5, 9, 10].includes(colNumber) };
+        if (colNumber === 7) { cell.numFmt = '#,##0'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+        if (colNumber === 11) { cell.numFmt = '#,##0.0000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+        if (colNumber === 12) { cell.numFmt = '$#,##0.0000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+        if (colNumber === 13) { cell.numFmt = '#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; cell.font = { name: 'Calibri', size: 9, bold: true }; }
+      });
+    });
+
+    const totRow3 = ws3.getRow(endRow3 + 1);
+    totRow3.height = 22;
+    totRow3.getCell(1).value = 'TOTAL';
+    totRow3.getCell(13).value = { formula: `SUBTOTAL(109, M${startRow3}:M${endRow3})` };
+    for (let c = 1; c <= 13; c++) {
+      const cell = totRow3.getCell(c);
+      cell.font = { name: 'Calibri', size: 9.5, bold: true };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+      cell.border = { top: { style: 'medium', color: { argb: 'FF1E3A8A' } }, bottom: { style: 'double', color: { argb: 'FF1E3A8A' } }, left: thinBorder.left, right: thinBorder.right };
+      if (c === 13) { cell.numFmt = '#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+    }
+
+    ws3.columns = [
+      { width: 14 }, { width: 12 }, { width: 16 }, { width: 18 }, { width: 22 }, { width: 13 },
+      { width: 15 }, { width: 11 }, { width: 28 }, { width: 40 }, { width: 14 }, { width: 14 }, { width: 18 }
+    ];
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  saveAs(blob, `CBD_Booking_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+function exportToCSV() {
+  const { flatRows } = getFilteredData();
+  if (flatRows.length === 0) {
+    alert('No data available to export.');
+    return;
+  }
+  const isBasic = currentViewMode === 'basic';
+  const csvData = flatRows.map(r => ({
+    'File': r.file_no,
+    'Style': isBasic ? r.style_basic : r.style_cropped,
+    'Type': r.type,
+    'Supplier': r.supplier,
+    'Fabrication': r.fabrication,
+    'YY (Yds/Dzn)': Number(r.yy_dzn.toFixed(4)),
+    'Unit Cost ($)': Number(r.unit_cost.toFixed(4)),
+    'Total Booking Yds': Number(r.total_yds.toFixed(2))
+  }));
+  const ws = XLSX.utils.json_to_sheet(csvData);
+  const csv = XLSX.utils.sheet_to_csv(ws);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  saveAs(blob, `CBD_Booking_Report_${new Date().toISOString().slice(0, 10)}.csv`);
+}
+</script>
+</body>
+</html>
