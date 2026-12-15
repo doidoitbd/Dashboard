@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>YY Comparison Check List</title>
+<style>
+  :root {
+    --gray-header: #eef3f9;
+    --peach-header: #e1edfa;
+    --green-cell: #c6efce;
+    --green-text: #006100;
+    --red-cell: #ffc7ce;
+    --red-text: #9c0006;
+    --grid-light: #888;
+    --bg-app: #f4f6f9;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: Calibri, Arial, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    background: var(--bg-app);
+    color: #000;
+  }
+
+  /* Top Control / Upload Bar (Hidden on Print) */
+  .control-bar {
+    max-width: 1380px;
+    margin: 0 auto 14px auto;
+    background: #fff;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .control-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .upload-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .upload-card {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #f8fafc;
+    border: 1px dashed #94a3b8;
+    padding: 5px 9px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  .upload-card.loaded {
+    border-color: #16a34a;
+    background: #f0fdf4;
+  }
+
+  .upload-card label {
+    font-weight: 700;
+    color: #1e293b;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .upload-card input[type="file"] {
+    font-size: 11px;
+    max-width: 170px;
+  }
+
+  .zip-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #eff6ff; border: 2px dashed #3b82f6; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; font-size: 12px; }
+  .zip-card b { color: #1d4ed8; letter-spacing: .04em; }
+  .zip-sel { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; background: #fff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 8px 10px; }
+  .zip-sel label { display: flex; align-items: center; gap: 6px; font-weight: 700; margin: 3px 0; }
+  .zip-sel select { font-size: 12px; padding: 4px; max-width: 420px; }
+  .zs-col { flex: 1; min-width: 300px; } .zs-t { font-weight: 800; color: #1d4ed8; font-size: 11px; margin-bottom: 2px; } .zs-t span { font-weight: 400; color: #64748b; }
+  .zs-fab select { font-weight: 800; background: #fef9c3; }
+  #zipWarn .w { color: #b91c1c; font-weight: 800; }
+  #zipInfo { flex-basis: 100%; color: #334155; line-height: 1.5; }
+  #zipInfo .e { color: #b91c1c; font-weight: 700; }
+  .upload-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; width: 100%; }
+  .up-col { display: flex; flex-direction: column; gap: 6px; }
+  .up-title { font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #475569; text-align: center; }
+  .up-col .upload-card { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .up-col .upload-card input[type="file"] { max-width: 100%; width: 100%; }
+  .up-center .upload-card { flex: 1; justify-content: center; }
+  @media (max-width: 800px) { .upload-grid { grid-template-columns: 1fr; } }
+  .status-bar {
+    font-size: 11.5px;
+    color: #334155;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 11px;
+    background: #e2e8f0;
+    color: #1e293b;
+  }
+
+  .badge.ok {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .badge.err {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+  }
+
+  button {
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  button:hover { background: #f1f5f9; }
+  button.primary { background: #1d4ed8; color: #fff; border-color: #1e40af; }
+  button.primary:hover { background: #1e40af; }
+  button.success { background: #15803d; color: #fff; border-color: #166534; }
+  button.success:hover { background: #166534; }
+
+  /* Excel Sheet Container */
+  .sheet-wrapper {
+    max-width: 1380px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    overflow-x: auto;
+  }
+
+  table.excel-grid {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+  }
+
+  table.excel-grid td, table.excel-grid th {
+    border: 1px solid var(--grid-light);
+    padding: 3px 6px;
+    height: 24px;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Exact Column Width Proportions matching Excel */
+  col.col-a { width: 17%; }
+  col.col-b { width: 8%; }
+  col.col-c { width: 8%; }
+  col.col-d { width: 8.5%; }
+  col.col-e { width: 8.5%; }
+  col.col-f { width: 10%; }
+  col.col-g { width: 11%; }
+  col.col-h { width: 14.5%; }
+  col.col-i { width: 14.5%; }
+
+  .banner-title {
+    background: var(--gray-header);
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    height: 38px !important;
+    border: 1.5px solid #000 !important;
+  }
+
+  .meta-label {
+    background: var(--gray-header);
+    font-weight: 700;
+    text-align: left;
+    border: 1.5px solid #000 !important;
+  }
+
+  .meta-input {
+    background: #fff;
+    border: 1.5px solid #000 !important;
+    padding: 0 !important;
+  }
+
+  .spacer-row td {
+    border: none !important;
+    height: 12px !important;
+    background: #fff !important;
+  }
+
+  .th-gray {
+    background: var(--gray-header);
+    font-weight: 700;
+    text-align: center;
+    height: 34px !important;
+    border: 1.5px solid #000 !important;
+  }
+
+  .th-peach {
+    background: var(--peach-header);
+    font-weight: 700;
+    text-align: center;
+    height: 34px !important;
+    border: 1.5px solid #000 !important;
+  }
+
+  .sub-th-gray {
+    background: var(--gray-header);
+    font-weight: 700;
+    text-align: center;
+    font-size: 11.5px;
+    border: 1.5px solid #000 !important;
+  }
+
+  .particular-label {
+    text-align: left;
+    font-weight: 400;
+    border-left: 1.5px solid #000 !important;
+  }
+
+  .net-yy-label {
+    background: var(--peach-header);
+    font-weight: 700;
+    text-align: left;
+    border-left: 1.5px solid #000 !important;
+    border-bottom: 1.5px solid #000 !important;
+  }
+
+  .net-yy-val {
+    font-weight: 700;
+    text-align: center;
+    border-bottom: 1.5px solid #000 !important;
+  }
+
+  .other-info-label {
+    text-align: left;
+    font-weight: 400;
+    border-left: 1.5px solid #000 !important;
+    background: #fff;
+  }
+
+  .border-right-heavy { border-right: 1.5px solid #000 !important; }
+  .border-bottom-heavy { border-bottom: 1.5px solid #000 !important; }
+  .border-left-heavy { border-left: 1.5px solid #000 !important; }
+
+  /* Editable inputs inside cells */
+  .cell-input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    text-align: center;
+    outline: none;
+    padding: 0 4px;
+  }
+
+  .cell-input.left { text-align: left; }
+  .cell-input.bold { font-weight: 700; }
+  .cell-input:focus { background: #eff6ff; }
+
+  textarea.cell-textarea {
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    resize: none;
+    outline: none;
+    padding: 4px;
+    text-align: center;
+  }
+
+  textarea.cell-textarea:focus { background: #eff6ff; }
+
+  /* Conditional formatting colors */
+  .diff-good {
+    background-color: var(--green-cell) !important;
+    color: var(--green-text) !important;
+  }
+
+  .diff-bad {
+    background-color: var(--red-cell) !important;
+    color: var(--red-text) !important;
+  }
+
+  .calc-cell {
+    text-align: center;
+    font-weight: 500;
+  }
+
+  .calc-cell.bold { font-weight: 700; }
+
+  /* Pattern Snapshot Area */
+  .snapshot-box {
+    vertical-align: top !important;
+    padding: 8px !important;
+    border-right: 1.5px solid #000 !important;
+    border-bottom: 1.5px solid #000 !important;
+    border-left: 1.5px solid #000 !important;
+    background: #fff;
+  }
+
+  .snapshot-dropzone {
+    width: 100%;
+    height: 310px;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    background: #fafafa;
+  }
+
+  .snapshot-dropzone:hover {
+    border-color: #64748b;
+    background: #f1f5f9;
+  }
+
+  .snapshot-dropzone img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .snapshot-placeholder {
+    text-align: center;
+    color: #64748b;
+    font-size: 12px;
+    padding: 12px;
+  }
+
+  .red-txt { color: #dc2626; font-weight: 700; }
+  .green-txt { color: #16a34a; font-weight: 700; }
+
+  .ratio-panel { border-top: 1px solid #e2e8f0; padding-top: 8px; font-size: 12px; }
+  .ratio-panel summary { cursor: pointer; font-weight: 700; color: #1e293b; }
+  .ratio-panel textarea { width: 100%; height: 86px; font-family: Consolas, monospace; font-size: 11px; margin: 6px 0; white-space: pre; }
+  .ratio-panel table.rt { border-collapse: collapse; margin-top: 8px; min-width: 560px; font-size: 13px; }
+  .rt th { background: #0f172a; color: #fff; padding: 8px 14px; font-size: 13px; border: 1px solid #1e293b; }
+  .rt td { border: 1px solid #cbd5e1; padding: 4px 12px; text-align: center; }
+  .rt td.sz { font-weight: 700; } .rt td.gy { text-align: right; }
+  .rt td.r1 { background: #e8f1fb; color: #1e3a8a; font-weight: 700; }
+  .rt tr.rt-tot td { background: #e2e8f0; font-weight: 700; }
+  .rt tr.rt-pc td { background: #dbeafe; color: #1d4ed8; font-weight: 700; }
+  .rt tr.rt-dz td { background: #dcfce7; color: #15803d; font-weight: 700; }
+  .rt tr.rt-imp td { background: #fff; border-top: 2px solid #0f172a; font-size: 22px; padding: 6px 12px; }
+  .ratio-panel table { border-collapse: collapse; margin-top: 6px; }
+  .ratio-panel td, .ratio-panel th { border: 1px solid #cbd5e1; padding: 2px 8px; text-align: center; font-size: 11.5px; }
+  .ratio-panel th { background: #f1f5f9; }
+  .ratio-panel .tot td { font-weight: 700; background: #fffbeb; }
+  .ratio-panel .warn { color: #b45309; font-weight: 700; margin-top: 4px; }
+  .ratio-ref { max-width: 1380px; margin: 14px auto 24px; background: #fff; padding: 12px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); font-size: 12px; overflow-x: auto; }
+  .ratio-ref:empty { display: none; }
+  .ratio-ref:not(:empty)::before { content: "Order Ratio Impact \2014  reference (screen only)"; display: block; font-weight: 800; font-size: 13px; color: #1e293b; margin-bottom: 4px; }
+  .ratio-ref table.rt { margin-top: 4px; }
+  .ratio-ref .warn { color: #b45309; font-weight: 700; margin-top: 4px; }
+  /* ---------- Professional UI layer ---------- */
+  body { font-family: "Segoe UI", Inter, system-ui, -apple-system, Arial, sans-serif; background: #eef1f6; padding: 0 0 48px; }
+  .app-bar, .control-bar, .sheet2-bar, .modal-card, .ratio-ref, .ratio-panel { font-family: "Segoe UI", Inter, system-ui, -apple-system, Arial, sans-serif; }
+  .control-bar *, .modal-card *, .sheet2-bar * { font-family: inherit; }
+  .app-bar { background: linear-gradient(90deg, #0b1730, #1a3a78); color: #fff; display: flex; align-items: center; gap: 14px; padding: 12px 28px; box-shadow: 0 2px 12px rgba(0,0,0,.28); position: sticky; top: 0; z-index: 60; }
+  .app-logo { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, #3b82f6, #6366f1); display: grid; place-items: center; font-weight: 800; font-size: 15px; letter-spacing: .5px; }
+  .app-title { font-size: 17px; font-weight: 700; } .app-sub { font-size: 11.5px; color: #a9b8d8; margin-top: 1px; } .app-sp { flex: 1; }
+  .app-bar .badge { background: rgba(255,255,255,.14); color: #e2e8f0; border: none; border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 600; max-width: 62%; }
+  .app-bar .badge.ok { background: #064e3b; color: #a7f3d0; } .app-bar .badge.err { background: #7f1d1d; color: #fecaca; }
+  .control-bar { border: none; border-radius: 14px; box-shadow: 0 1px 3px rgba(15,23,42,.08), 0 10px 28px rgba(15,23,42,.06); padding: 18px 20px; margin: 20px auto 16px; }
+  .sec-title { font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #64748b; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .sec-title i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: #1e3a8a; color: #fff; display: grid; place-items: center; font-size: 11px; }
+  .zip-card { border: 1.5px dashed #60a5fa; background: #f5f9ff; border-radius: 10px; padding: 10px 14px; }
+  .zip-sel { border-radius: 10px; border-color: #dbe7fb; }
+  .up-col .upload-card { background: #fff; border: 1px solid #dbe3ee; border-radius: 10px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .upload-card.loaded { border-color: #10b981 !important; background: #f0fdf4 !important; }
+  .up-col:nth-child(1) .up-title { color: #2563eb; } .up-col:nth-child(3) .up-title { color: #059669; } .up-col:nth-child(2) .up-title { color: #7c3aed; }
+  .up-title { font-size: 11.5px; padding-bottom: 2px; border-bottom: 2px solid currentColor; }
+  .upload-card label { font-size: 12px; font-weight: 600; color: #334155; }
+  input[type=file]::file-selector-button { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; padding: 4px 10px; margin-right: 8px; cursor: pointer; font-weight: 600; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e5eaf2; border-radius: 10px; }
+  .tb-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; } .tb-spacer { flex: 1; }
+  .tb-label { font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: .06em; }
+  .control-bar select, .sheet2-bar select, .modal-card input[type=text] { border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 9px; background: #fff; font-size: 12.5px; font-weight: 600; color: #0f172a; }
+  .control-bar button, .sheet2-bar button, .modal-card button { border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 8px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background .15s, box-shadow .15s; }
+  .control-bar button:hover, .sheet2-bar button:hover, .modal-card button:hover { background: #f1f5f9; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+  .control-bar button.primary, .modal-card button.primary { background: #2563eb; border-color: #2563eb; color: #fff; } .control-bar button.primary:hover, .modal-card button.primary:hover { background: #1d4ed8; }
+  .control-bar button.success { background: #059669; border-color: #059669; color: #fff; } .control-bar button.success:hover { background: #047857; }
+  .sheet-wrapper { border-radius: 4px; box-shadow: 0 2px 4px rgba(15,23,42,.08), 0 12px 32px rgba(15,23,42,.08); }
+  .sheet2-bar { max-width: 1380px; margin: 28px auto 8px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .s2-title { font-size: 15px; font-weight: 800; color: #0f172a; flex: 1; }
+  #sheet2Wrap { overflow-x: auto; }
+  table.sz-grid { width: 100%; border-collapse: collapse; table-layout: auto; font-family: Calibri, Arial, sans-serif; }
+  table.sz-grid th, table.sz-grid td { border: 1px solid #888; padding: 3px 5px; text-align: center; font-size: 11.5px; white-space: nowrap; }
+  table.sz-grid th { background: var(--peach-header); font-weight: 700; } table.sz-grid th.sub { background: var(--gray-header); font-size: 10.5px; }
+  table.sz-grid th.s2t { background: var(--gray-header); text-align: left; font-size: 13px; padding: 6px 8px; white-space: normal; }
+  table.sz-grid td.l { text-align: left; } table.sz-grid td.dl { font-weight: 700; }
+  table.sz-grid td.bad { background: var(--red-cell); color: var(--red-text); }
+  table.sz-grid td.good { background: var(--green-cell); color: var(--green-text); }
+  table.sz-grid tr.chg td:nth-child(2) { font-weight: 700; }
+  .modal { position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 100; display: flex; align-items: center; justify-content: center; }
+  .modal-card { background: #fff; border-radius: 14px; width: min(640px, 94vw); max-height: 88vh; display: flex; flex-direction: column; padding: 16px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .modal-h { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; } .modal-h b { font-size: 15px; flex: 1; }
+  .modal-tools, .modal-f { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+  .pom-list { overflow: auto; border: 1px solid #e2e8f0; border-radius: 8px; flex: 1; min-height: 160px; max-height: 50vh; }
+  .pom-row { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; cursor: pointer; }
+  .pom-row:hover { background: #f8fafc; } .pom-row em { margin-left: auto; font-style: normal; font-size: 10.5px; font-weight: 700; color: #b91c1c; background: #fee2e2; border-radius: 999px; padding: 1px 8px; }
+  .img-cap { font-size: 12px; font-weight: 700; color: #334155; } .img-cap span { font-weight: 600; } .img-cap .r { color: #dc2626; } .img-cap .g { color: #16a34a; }
+  .img-btns, .ratio-card .btn-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .control-bar .img-btns button.dots { font-size: 18px; line-height: 1; padding: 3px 12px; font-weight: 800; }
+  .ratio-hint { font-size: 11px; color: #64748b; line-height: 1.35; }
+  .ratio-card textarea { width: 100%; height: 84px; font-family: Consolas, monospace; font-size: 11px; white-space: pre; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; resize: vertical; }
+  .up-title .and { color: #0f172a; margin: 0 6px; }
+  .ratio-hint b.r { color: #dc2626; } .ratio-hint b.g { color: #16a34a; }
+  .control-bar .ratio-card button.dots { font-size: 18px; line-height: 1; padding: 3px 12px; font-weight: 800; }
+  .up-col input[type=file]::file-selector-button, .zip-card input[type=file]::file-selector-button { background: #dbeafe; border: 1.5px solid #2563eb; color: #1d4ed8; font-weight: 700; border-radius: 7px; padding: 5px 14px; margin-right: 10px; cursor: pointer; box-shadow: 0 1px 2px rgba(37,99,235,.25); transition: background .15s, box-shadow .15s; }
+  .up-col input[type=file]::file-selector-button:hover, .zip-card input[type=file]::file-selector-button:hover { background: #bfdbfe; box-shadow: 0 2px 6px rgba(37,99,235,.35); }
+  .up-col:nth-child(3) input[type=file]::file-selector-button { background: #d1fae5; border-color: #059669; color: #047857; box-shadow: 0 1px 2px rgba(5,150,105,.25); }
+  .up-col:nth-child(3) input[type=file]::file-selector-button:hover { background: #a7f3d0; box-shadow: 0 2px 6px rgba(5,150,105,.35); }
+  /* ---------- compact layout ---------- */
+  .app-bar { padding: 8px 24px; } .app-logo { width: 32px; height: 32px; font-size: 13px; } .app-title { font-size: 15px; } .app-sub { font-size: 11px; }
+  .control-bar { padding: 10px 14px; gap: 8px; margin: 12px auto 12px; }
+  .control-bar > .control-row:first-child { display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; row-gap: 8px; align-items: center; }
+  .control-bar > .control-row:first-child > .upload-grid { grid-column: 1 / -1; }
+  .sec-title { margin: 0; white-space: nowrap; }
+  .zip-card { padding: 6px 12px; gap: 10px; margin: 0; } .zip-note { color: #475569; }
+  .zip-card input[type=file] { font-size: 12px; max-width: 260px; }
+  .zip-sel { padding: 6px 10px; gap: 6px 16px; } .zs-col { min-width: 260px; } .zip-sel label { margin: 1px 0; } .zip-sel select { padding: 3px 6px; max-width: 360px; }
+  #zipInfo:empty, #zipWarn:empty { display: none; } #zipInfo { font-size: 11px; line-height: 1.35; }
+  .upload-grid { gap: 10px; align-items: stretch; }
+  .up-col { gap: 5px; } .up-title { font-size: 11px; padding-bottom: 1px; }
+  .up-col .upload-card { flex: 1; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: center; gap: 4px 10px; padding: 5px 10px; }
+  .up-col .upload-card label { min-width: 74px; font-size: 12px; }
+  .up-col .upload-card input[type="file"] { width: auto; flex: 1; min-width: 0; font-size: 12px; }
+  .up-col .upload-card.ratio-card { flex-direction: column; align-items: stretch; align-content: stretch; gap: 4px; padding: 6px 10px 7px; }
+  .ratio-card .img-cap { font-size: 11.5px; }
+  .ratio-card textarea { height: 50px; min-height: 40px; padding: 4px 6px; }
+  .ratio-card .btn-row { flex-wrap: nowrap; gap: 5px; }
+  .control-bar .ratio-card .btn-row button { padding: 5px 9px; font-size: 12px; white-space: nowrap; }
+  .control-bar .ratio-card button.dots { padding: 1px 10px; font-size: 16px; }
+  .ratio-hint { font-size: 10.5px; line-height: 1.3; }
+  .toolbar { padding: 6px 10px; gap: 10px; } .toolbar button, .toolbar select { padding-top: 5px; padding-bottom: 5px; }
+  @media (max-width: 1100px) { .ratio-card .btn-row { flex-wrap: wrap; } .control-bar > .control-row:first-child { grid-template-columns: 1fr; } }
+  .mm-head th { text-align: left; font-size: 11px; padding: 4px 8px; white-space: normal; line-height: 1.3; }
+  .mm-row td { padding: 4px; text-align: center; vertical-align: middle; background: #fff; border: 1px solid #888; }
+  .mm-row img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  .control-bar.collapsed > .control-row:first-child { display: none; }
+  .control-bar.collapsed { padding-top: 8px; padding-bottom: 8px; }
+  .cap-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .control-bar .ratio-card button.mini { padding: 3px 9px; font-size: 11.5px; }
+  .folder-hint { user-select: all; word-break: break-all; color: #475569; background: #f1f5f9; border-radius: 6px; padding: 3px 7px; }
+  .cap-btns { display: flex; gap: 5px; }
+  .tum-path { font-size: 8.5px; line-height: 1.2; color: #94a3b8; word-break: break-all; user-select: all; margin: -2px 0 1px; }
+  /* ---------- view toggle + marker review ---------- */
+  .app-btn { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.32); border-radius: 8px; padding: 6px 12px; font: 600 12px "Segoe UI", Inter, system-ui, Arial, sans-serif; cursor: pointer; margin-right: 10px; }
+  .app-btn:hover { background: rgba(255,255,255,.26); }
+  .seg { display: flex; }
+  .seg button { border-radius: 0 !important; margin-left: -1px; } .seg button:first-child { border-radius: 8px 0 0 8px !important; margin-left: 0; } .seg button:last-child { border-radius: 0 8px 8px 0 !important; }
+  .control-bar .seg button.on, .rv-bar .seg button.on { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+  body.view-review > .sheet-wrapper, body.view-review #sheet2Box, body.view-review #ratioDetail, body.view-review .cmp-only { display: none !important; }
+  #reviewBox { max-width: 1640px; margin: 0 auto 28px; padding: 0 14px; font-family: "Segoe UI", Inter, system-ui, Arial, sans-serif; }
+  .rv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 8px 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+  .rv-bar label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #334155; }
+  .rv-bar select { max-width: 360px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px 8px; font-size: 12.5px; background: #fff; }
+  .rv-bar button, .mk-actions button { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 6px 12px; font: 600 12.5px "Segoe UI", Inter, system-ui, Arial, sans-serif; cursor: pointer; color: #1e293b; }
+  .rv-bar button:hover, .mk-actions button:hover { background: #f1f5f9; } .rv-spacer { flex: 1; }
+  .rv-gw input { width: 64px; height: 28px; text-align: center; border: 1px solid #b8c8dc; border-radius: 6px; padding: 2px 4px; font: 600 14px "Segoe UI", Inter, system-ui, Arial, sans-serif; background: #fff; }
+  .rv-bar button.rv-primary { background: #2f5597; border-color: #2f5597; color: #fff; } .rv-bar button.rv-primary:hover { background: #244580; }
+  .rv-grid { display: grid; gap: 16px; align-items: start; } .rv-grid.single { grid-template-columns: 1fr; } .rv-grid.dual { grid-template-columns: 1fr 1fr; }
+  .rv-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .rv-zip { font-size: 12px; font-weight: 800; color: #0f172a; background: #dbeafe; border-radius: 8px; padding: 6px 10px; overflow-wrap: anywhere; } .rv-zip em { font-style: normal; font-weight: 600; color: #475569; }
+  .rv-empty { background: #fff; border-radius: 12px; padding: 36px; text-align: center; color: #64748b; font-size: 14px; }
+  .mk-card { background: #fff; border: 1px solid #b3c7de; border-radius: 6px; overflow: hidden; font-size: 12px; box-shadow: 0 1px 4px rgba(15,23,42,.10); break-inside: avoid; }
+  .mk-head { display: flex; align-items: center; gap: 8px; background: #e1edfa; padding: 5px 8px; border-bottom: 1px solid #b3c7de; }
+  .mk-no { background: #2f5597; color: #fff; font-weight: 800; border-radius: 999px; padding: 2px 11px; font-size: 11.5px; white-space: nowrap; }
+  .mk-name { font-weight: 700; flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; }
+  .mk-fab { font-size: 10.5px; font-weight: 800; color: #1e3a8a; background: #fff; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+  .mk-actions { display: flex; gap: 4px; } .mk-actions button { padding: 2px 8px; font-size: 11px; border-radius: 6px; }
+  .mk-body { display: grid; grid-template-columns: minmax(0, 1fr); } .rv-grid.single .mk-body { grid-template-columns: minmax(540px, 44%) 1fr; }
+  .mk-info { padding: 6px; overflow-x: auto; }
+  .mk-grid, .mk-sizes { border-collapse: collapse; width: 100%; }
+  .mk-grid th, .mk-grid td, .mk-sizes th, .mk-sizes td { border: 1px solid #b8c8dc; padding: 3px 6px; font-size: 12px; white-space: nowrap; }
+  .mk-grid th { background: #e8f1fb; font-weight: 600; text-align: left; } .mk-grid td { text-align: center; }
+  .mk-grid td.hl { background: #fffdea; font-weight: 600; } .mk-grid td.gr { background: #f3faee; color: #1a6b2f; font-weight: 700; }
+  .mk-grid td.fy { background: #f3faee; min-width: 128px; padding: 4px 6px; white-space: normal; }
+  .fy-h { font-weight: 800; color: #1a6b2f; border-bottom: 1px solid #cfe6bd; margin-bottom: 3px; } .fy-w { font-size: 12px; margin-bottom: 4px; }
+  .fy-w input { width: 64px; height: 26px; text-align: center; border: 1px solid #b8c8dc; border-radius: 5px; padding: 2px 4px; font: 600 14px "Segoe UI", Inter, system-ui, Arial, sans-serif; background: #fff; }
+  .fy-v b { font-size: 16px; color: #1a6b2f; }
+  .mk-style { display: flex; margin-top: 5px; border: 1px solid #b8c8dc; } .mk-style span:first-child { background: #e8f1fb; font-weight: 600; padding: 3px 8px; white-space: nowrap; border-right: 1px solid #b8c8dc; } .mk-style span:last-child { background: #f1f6fc; padding: 3px 8px; flex: 1; font-weight: 600; }
+  .mk-sizes { margin-top: 5px; } .mk-sizes th { background: #e8f1fb; text-align: center; } .mk-sizes td { text-align: center; } .mk-sizes .tot { font-weight: 800; }
+  .mk-img { padding: 6px; display: flex; align-items: center; justify-content: center; background: #f8fafc; } .mk-img img { max-width: 100%; max-height: 250px; width: auto; height: auto; display: block; }
+  @media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .rv-bar, .mk-actions, .app-btn { display: none !important; }
+    .app-bar, .sheet2-bar, .modal { display: none !important; }
+    #sheet2Box { page-break-before: always; }
+    .ratio-ref { display: none !important; }
+    body { background: #fff; padding: 0; }
+    .control-bar { display: none !important; }
+    .sheet-wrapper { box-shadow: none; padding: 0; max-width: 100%; }
+    .snapshot-dropzone { border: none; background: #fff; }
+  }
+</style>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="app-logo">YY</div>
+    <div><div class="app-title">YY Comparison Studio</div><div class="app-sub">Mini marker &middot; Grading spec &middot; Order-ratio impact</div></div>
+    <div class="app-sp"></div>
+    <button type="button" class="app-btn" id="fsBtn" onclick="toggleFullscreen()" title="Full screen on / off (Esc to exit)">&#9974; Full screen</button>
+    <span class="badge ok" id="parseStatus">Ready &mdash; load two zip files or upload markers &amp; specs</span>
+  </header>
+
+  <!-- Upload & Action Bar -->
+  <div class="control-bar">
+    <div class="control-row">
+      <div class="sec-title">Load data</div>
+      <div class="zip-card">
+        <b>ZIP COMPARE</b>
+        <span class="zip-note">Select both zips (Ctrl+click) &mdash; older = Previous, newer = Current</span>
+        <input type="file" id="zipFiles" accept=".zip" multiple />
+        <button type="button" onclick="swapAll()" title="Swap Previous and Current zip">&#8644; Swap Previous / Current</button>
+        <div id="zipSel" class="zip-sel" style="display:none">
+          <label class="zs-fab">Fabric (both zips):
+            <select id="zipFabric"></select>
+          </label>
+          <div class="zs-col"><div class="zs-t">PREVIOUS <span id="zipPrevName"></span></div>
+            <label>Marker <select id="selPrevMarker"></select></label>
+            <label>Spec <select id="selPrevSpec"></select></label></div>
+          <div class="zs-col"><div class="zs-t">CURRENT <span id="zipCurrName"></span></div>
+            <label>Marker <select id="selCurrMarker"></select></label>
+            <label>Spec <select id="selCurrSpec"></select></label></div>
+          <div id="zipWarn" style="flex-basis:100%"></div>
+        </div>
+        <div id="zipInfo"></div>
+      </div>
+      <div class="upload-grid">
+        <div class="up-col">
+          <div class="up-title">PREVIOUS</div>
+          <div class="upload-card" id="cardPrevMarker">
+            <label for="prevMarkerFile">Mini Marker</label>
+            <input type="file" id="prevMarkerFile" accept=".xls,.xlsx,.csv" />
+          </div>
+          <div class="upload-card" id="cardPrevSpec">
+            <label for="prevSpecFile">Spec</label>
+            <input type="file" id="prevSpecFile" accept=".xls,.xlsx,.csv" />
+          </div>
+        </div>
+        <div class="up-col up-center">
+          <div class="up-title">ORDER RATIO IMPACT <span class="and">AND</span> PATTERN OVERLAY IMAGE</div>
+          <div class="upload-card ratio-card">
+            <div class="img-cap cap-row"><span>Gross YY by size</span>
+              <span class="cap-btns">
+                <button type="button" class="mini" onclick="openTumDialog()" title="Upload the Tukatech marker (.tum). The marker folder path is copied to the clipboard first: press Ctrl+V in the file dialog to jump to that folder">&#128206; Upload .tum</button>
+              </span></div>
+            <input type="file" id="tumInput" accept=".tum" style="display:none" />
+            <div id="tumPath" class="tum-path" style="display:none" title="Marker folder (copied to the clipboard when you click Upload .tum)"></div>
+            <textarea id="ratioPaste" placeholder="Upload the Tukatech .tum file, or paste here (Ctrl+V): the Tukatech cost table, or a simple list:&#10;Size  YY&#10;5  0.351&#10;6  0.378 ..."></textarea>
+            <div class="btn-row">
+              <button type="button" class="primary" onclick="applyRatioPaste()">Apply</button>
+              <button type="button" onclick="pasteRatioFromClipboard()">Paste from Clipboard</button>
+              <button type="button" onclick="clearRatioPaste()">Clear</button>
+              <span style="flex:1"></span>
+              <button type="button" class="primary" onclick="pasteImageFromClipboard()" title="Paste the pattern overlay picture from the clipboard">&#128203; Paste image</button>
+              <button type="button" class="dots" onclick="document.getElementById('snapshotFile').click()" title="Browse for an image file&hellip;">&#8943;</button>
+            </div>
+            <input type="file" id="snapshotFile" accept="image/*" style="display:none" />
+            <span class="ratio-hint"><b>Snapshot:</b> <b class="r">Red</b> = Previous &middot; <b class="g">Green</b> = New &middot; Ctrl+V pastes an image anywhere &middot; ratio result shows below the sheet</span>
+          </div>
+        </div>
+        <div class="up-col">
+          <div class="up-title">CURRENT</div>
+          <div class="upload-card" id="cardCurrMarker">
+            <label for="currMarkerFile">Mini Marker</label>
+            <input type="file" id="currMarkerFile" accept=".xls,.xlsx,.csv" />
+          </div>
+          <div class="upload-card" id="cardCurrSpec">
+            <label for="currSpecFile">Spec</label>
+            <input type="file" id="currSpecFile" accept=".xls,.xlsx,.csv" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tb-group seg" id="viewSeg">
+        <button type="button" class="on" data-v="cmp" onclick="setView('cmp')">&#9638; Comparison</button>
+        <button type="button" data-v="rev" onclick="setView('rev')">&#9776; Marker review</button>
+      </div>
+      <div class="tb-group"><button type="button" id="loadToggle" onclick="toggleLoad()" title="Hide / show the load-data panel (or double-click a blank area)">&#9650; Hide load panel</button></div>
+      <div class="tb-group cmp-only"><span class="tb-label">Size</span>
+        <select id="sizeSel" onchange="sizeSel.dataset.user='1'; buildSpecTable()"><option value="">(load specs)</option></select></div>
+      <div class="tb-group cmp-only"><span class="tb-label">POM filter</span>
+        <select id="flt1" onchange="onFilter(1)"><option value="all">All POM</option><option value="major">Major POM</option><option value="impact">Impact POM</option><option value="custom">Custom filter&hellip;</option></select>
+        <button type="button" onclick="openPomModal(1)" title="Choose POMs manually">&#9881; Custom</button></div>
+      <div class="tb-spacer"></div>
+      <div class="tb-group">
+        <button type="button" class="cmp-only" onclick="swapSpecs()" title="Swap Prev/Curr spec files">&#8644; Swap Specs</button>
+        <button type="button" class="cmp-only" onclick="addPomRow()">+ POM Row</button>
+        <button type="button" onclick="clearAll()">Clear</button>
+        <button type="button" class="success cmp-only" onclick="exportExcel()">&#11015; Excel</button>
+        <button type="button" class="primary cmp-only" onclick="exportPDF()">&#11015; PDF</button>
+        <button type="button" onclick="window.print()">&#128424; Print</button>
+      </div>
+    </div>
+
+
+  </div>
+
+  <!-- Main Excel-Replica Sheet -->
+  <div class="sheet-wrapper">
+    <table class="excel-grid" id="yyTable">
+      <colgroup>
+        <col class="col-a" />
+        <col class="col-b" />
+        <col class="col-c" />
+        <col class="col-d" />
+        <col class="col-e" />
+        <col class="col-f" />
+        <col class="col-g" />
+        <col class="col-h" />
+        <col class="col-i" />
+      </colgroup>
+
+      <!-- Row 1: Title Banner -->
+      <tr>
+        <td colspan="9" class="banner-title">YY Comparison Check List</td>
+      </tr>
+
+      <!-- Row 2: Spacer -->
+      <tr class="spacer-row"><td colspan="9"></td></tr>
+
+      <!-- Row 3: Style Name & Date -->
+      <tr>
+        <td class="meta-label">Style Name</td>
+        <td colspan="3" class="meta-input">
+          <input type="text" id="styleName" class="cell-input left bold" placeholder="Enter Style Name / Reference..." />
+        </td>
+        <td class="meta-label" style="text-align:center;">Date</td>
+        <td class="meta-input">
+          <input type="date" id="reportDate" class="cell-input" />
+        </td>
+        <td colspan="3" style="border:none;"></td>
+      </tr>
+
+      <!-- Row 4: Spacer -->
+      <tr class="spacer-row"><td colspan="9"></td></tr>
+
+      <!-- Row 5: Top Table Headers -->
+      <tr>
+        <th class="th-gray">Particular</th>
+        <th class="th-gray">Previous Req</th>
+        <th class="th-gray">Current Req</th>
+        <th class="th-gray">Differece</th>
+        <th class="th-gray">Impact (Aprox)</th>
+        <th class="th-gray">Comments</th>
+        <th class="th-peach">Other Info</th>
+        <th class="th-peach">Previous Req</th>
+        <th class="th-peach">Current req</th>
+      </tr>
+
+      <!-- Row 6: Fabric CW + Marker Type (spans rows 6-7) -->
+      <tr>
+        <td class="particular-label">Fabric CW</td>
+        <td><input type="number" step="any" id="prevCW" class="cell-input" oninput="recalculateAll()" /></td>
+        <td><input type="number" step="any" id="currCW" class="cell-input" oninput="recalculateAll()" /></td>
+        <td id="diffCW" class="calc-cell">0</td>
+        <td id="impCW" class="calc-cell">0.0%</td>
+        <td class="border-right-heavy"><input type="text" id="commCW" class="cell-input left" /></td>
+
+        <td rowspan="2" class="other-info-label">Marker Type</td>
+        <td rowspan="2"><textarea id="prevMarkerType" class="cell-textarea" placeholder="e.g. Single / OGOW"></textarea></td>
+        <td rowspan="2" class="border-right-heavy"><textarea id="currMarkerType" class="cell-textarea" placeholder="e.g. Single / OGOW"></textarea></td>
+      </tr>
+
+      <!-- Row 7: Shrinkage (Length x Width) -->
+      <tr>
+        <td class="particular-label">Shrinkage ( Length x Width )</td>
+        <td><input type="text" id="prevShrink" class="cell-input" oninput="recalculateAll()" /></td>
+        <td><input type="text" id="currShrink" class="cell-input" oninput="recalculateAll()" /></td>
+        <td id="diffShrink" class="calc-cell">0</td>
+        <td id="impShrink" class="calc-cell">0.0%</td>
+        <td class="border-right-heavy"><input type="text" id="commShrink" class="cell-input left" /></td>
+      </tr>
+
+      <!-- Row 8: Marker Efficiency + Order Ratio (spans rows 8-10) -->
+      <tr>
+        <td class="particular-label">Marker Efficiency</td>
+        <td><input type="number" step="any" id="prevEff" class="cell-input" oninput="recalculateAll()" /></td>
+        <td><input type="number" step="any" id="currEff" class="cell-input" oninput="recalculateAll()" /></td>
+        <td id="diffEff" class="calc-cell">0</td>
+        <td id="impEff" class="calc-cell">0.0%</td>
+        <td class="border-right-heavy"><input type="text" id="commEff" class="cell-input left" /></td>
+
+        <td rowspan="3" class="other-info-label">Order Ratio</td>
+        <td rowspan="3"><textarea id="prevOrderRatio" class="cell-textarea" placeholder="e.g. XS:1, S:2, M:3..."></textarea></td>
+        <td rowspan="3" class="border-right-heavy"><textarea id="currOrderRatio" class="cell-textarea" placeholder="e.g. XS:1, S:2, M:3..."></textarea></td>
+      </tr>
+
+      <!-- Row 9: Order Ratio Impact % -->
+      <tr>
+        <td class="particular-label">Order Ratio Impact %</td>
+        <td><input type="text" id="prevRatioImp" class="cell-input" oninput="recalculateAll()" /></td>
+        <td><input type="text" id="currRatioImp" class="cell-input" oninput="recalculateAll()" /></td>
+        <td id="diffRatioImp" class="calc-cell"></td>
+        <td><input type="text" id="impRatioImp" class="cell-input" placeholder="0.0%" /></td>
+        <td class="border-right-heavy"><input type="text" id="commRatioImp" class="cell-input left" /></td>
+      </tr>
+
+      <!-- Row 10: Spec Impact -->
+      <tr>
+        <td class="particular-label">Spec Impact</td>
+        <td><input type="text" id="prevSpecImp" class="cell-input" oninput="recalculateAll()" /></td>
+        <td><input type="text" id="currSpecImp" class="cell-input" oninput="recalculateAll()" /></td>
+        <td id="diffSpecImp" class="calc-cell"></td>
+        <td><input type="text" id="impSpecImp" class="cell-input" placeholder="0.0%" /></td>
+        <td class="border-right-heavy"><input type="text" id="commSpecImp" class="cell-input left" /></td>
+      </tr>
+
+      <!-- Row 11: If any others + Parts Qty Per Bundle (spans rows 11-12) -->
+      <tr>
+        <td class="particular-label">If any others</td>
+        <td><input type="text" id="prevOther" class="cell-input" oninput="recalculateAll()" /></td>
+        <td><input type="text" id="currOther" class="cell-input" oninput="recalculateAll()" /></td>
+        <td id="diffOther" class="calc-cell"></td>
+        <td><input type="text" id="impOther" class="cell-input" placeholder="0.0%" /></td>
+        <td class="border-right-heavy"><input type="text" id="commOther" class="cell-input left" /></td>
+
+        <td rowspan="2" class="other-info-label border-bottom-heavy">Parts Qty Per Bundle</td>
+        <td rowspan="2" class="border-bottom-heavy"><textarea id="prevPartsQty" class="cell-textarea" placeholder="e.g. 6 pcs"></textarea></td>
+        <td rowspan="2" class="border-right-heavy border-bottom-heavy"><textarea id="currPartsQty" class="cell-textarea" placeholder="e.g. 6 pcs"></textarea></td>
+      </tr>
+
+      <!-- Row 12: Net YY -->
+      <tr>
+        <td class="net-yy-label">Net YY</td>
+        <td class="net-yy-val"><input type="number" step="any" id="prevYY" class="cell-input bold" oninput="recalculateAll()" /></td>
+        <td class="net-yy-val"><input type="number" step="any" id="currYY" class="cell-input bold" oninput="recalculateAll()" /></td>
+        <td id="diffYY" class="calc-cell bold border-bottom-heavy">0.000</td>
+        <td id="impYY" class="calc-cell bold border-bottom-heavy">0.0%</td>
+        <td class="border-right-heavy border-bottom-heavy"><input type="text" id="commYY" class="cell-input left" /></td>
+      </tr>
+
+      <!-- Row 13: Spacer -->
+      <tr class="spacer-row"><td colspan="9"></td></tr>
+
+      <!-- Mini marker pictures (auto-extracted from the marker files) -->
+      <tr class="mm-head" style="display:none"><th colspan="5" class="th-gray" id="mmHeadPrev"></th><th colspan="4" class="th-gray" id="mmHeadCurr"></th></tr>
+      <tr class="mm-row" style="display:none"><td colspan="5" id="mmCellPrev"></td><td colspan="4" id="mmCellCurr"></td></tr>
+      <tr class="spacer-row mm-sp" style="display:none"><td colspan="9"></td></tr>
+
+      <!-- Row 14 & 15: Bottom Table Headers -->
+      <tr>
+        <th rowspan="2" class="th-gray">POM Description</th>
+        <th class="th-gray" style="height:22px !important;">Previous Spec</th>
+        <th class="th-gray" style="height:22px !important;">Current Spec</th>
+        <th class="th-gray" style="height:22px !important;">Differece Value</th>
+        <th class="th-gray" style="height:22px !important;">Differece %</th>
+        <th rowspan="2" class="th-gray">Comments</th>
+        <th rowspan="2" colspan="3" class="th-peach">
+          Comparison Snap Shot &nbsp;( <span class="red-txt">Red Color Previous Pattern</span> vs <span class="green-txt">Green Color New Pattern</span> )
+        </th>
+      </tr>
+      <tr>
+        <th class="sub-th-gray">Size ( <input type="text" id="prevSizeLabel" style="width:72px;border:none;background:transparent;font-weight:700;text-align:center;" placeholder="" /> )</th>
+        <th class="sub-th-gray">Size ( <input type="text" id="currSizeLabel" style="width:72px;border:none;background:transparent;font-weight:700;text-align:center;" placeholder="" /> )</th>
+        <th class="sub-th-gray" style="font-weight:400;">Current ( - ) Previous</th>
+        <th class="sub-th-gray" style="font-weight:400;">Diff ( / ) Prev Spec</th>
+      </tr>
+
+      <!-- Dynamic POM Body + Snapshot Merged Cell -->
+      <tbody id="pomBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Sheet 2 : all-size measurement impact -->
+  <div id="sheet2Box" style="display:none">
+    <div class="sheet2-bar">
+      <div class="s2-title">Sheet 2 &middot; All-Size Measurement Impact</div>
+      <div class="tb-group"><span class="tb-label">POM filter</span>
+        <select id="flt2" onchange="onFilter(2)"><option value="all">All POM</option><option value="major">Major POM</option><option value="impact">Impact POM</option><option value="custom">Custom filter&hellip;</option></select>
+        <button type="button" onclick="openPomModal(2)">&#9881; Custom</button></div>
+    </div>
+    <div class="sheet-wrapper" id="sheet2Wrap"><table class="excel-grid sz-grid" id="sizeTable"></table></div>
+  </div>
+
+  <!-- Marker review: every marker of one zip, or two zips side by side -->
+  <div id="reviewBox" style="display:none">
+    <div class="rv-bar">
+      <div class="seg" id="rvSeg">
+        <button type="button" data-n="1" onclick="setRvMode(1)">One zip</button>
+        <button type="button" data-n="2" class="on" onclick="setRvMode(2)">Two zips side by side</button>
+      </div>
+      <label>Zip 1 <select id="rvZipL" onchange="rvSel.l=+this.value; renderReview()"></select></label>
+      <label id="rvRWrap">Zip 2 <select id="rvZipR" onchange="rvSel.r=+this.value; renderReview()"></select></label>
+      <span class="rv-spacer"></span>
+      <label class="rv-gw" title="Set one wastage % for every marker, then adjust any marker individually">Global wastage
+        <input type="text" id="rvGlobal" inputmode="decimal" placeholder="%" onkeydown="if(event.key==='Enter') applyGlobalWaste()">%</label>
+      <button type="button" class="rv-primary" onclick="applyGlobalWaste()">Set global wastage</button>
+      <button type="button" onclick="copyReview()" title="Copy the information of every marker shown (paste into Excel / mail)">&#128203; Copy all</button>
+    </div>
+    <div id="reviewBody" class="rv-grid single"></div>
+  </div>
+
+  <div id="pomModal" class="modal" style="display:none">
+    <div class="modal-card">
+      <div class="modal-h"><b>Custom POM filter</b><input type="text" id="pomSearch" placeholder="Search POM&hellip;" oninput="filterPomList()"></div>
+      <div class="modal-tools">
+        <button type="button" onclick="pomPick('all')">All</button><button type="button" onclick="pomPick('none')">None</button>
+        <button type="button" onclick="pomPick('impact')">Impacted only</button><button type="button" onclick="pomPick('major')">Major only</button>
+      </div>
+      <div id="pomList" class="pom-list"></div>
+      <div class="modal-f">
+        <button type="button" onclick="saveMajor()" title="Remember the ticked POMs as the Major POM list">Save as Major list</button>
+        <button type="button" onclick="resetMajor()">Reset Major (auto)</button>
+        <span style="flex:1"></span>
+        <button type="button" onclick="closePomModal()">Cancel</button>
+        <button type="button" class="primary" onclick="applyPomModal()">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- On-screen reference only (hidden when printing, not in PDF/Excel) -->
+  <div id="ratioDetail" class="ratio-ref"></div>
+
+<!-- Load SheetJS at end of body so DOM always renders immediately even offline -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+  let pomData = Array.from({ length: 13 }, () => ({ desc: "", prev: "", curr: "", comm: "" }));
+  let snapshotImageDataUrl = "";
+
+  function setTodayDate() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('reportDate').value = today;
+  }
+
+  /* =========================================================================
+     ROBUST TUKATECH MINI MARKER (.xls / .xlsx) PARSER
+     ========================================================================= */
+  function parseTukatechMiniMarker(rows, fileName = "") {
+    const result = {
+      styleName: "",
+      markerName: "",
+      cw: null,
+      markerLength: "",
+      layout: "",
+      direction: "",
+      efficiency: null,
+      yieldPerBundle: null,
+      shrinkage: "",
+      orderRatio: "",
+      partsPerBundle: "",
+      totalBundles: null,
+      date: ""
+    };
+
+    const upperFn = fileName.toUpperCase();
+    if (upperFn.includes("OGOW")) result.direction = "OGOW";
+    else if (upperFn.includes("OPOW")) result.direction = "OPOW";
+    else if (upperFn.includes("TW")) result.direction = "TW";
+
+    let sizeHeaderCol = -1;
+    let orderCol = -1;
+    let styleNameCol = -1;
+    let pcsBundleCol = -1;
+    let inSizeTable = false;
+
+    const sizeRatios = [];
+    const partsSet = new Set();
+
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || [];
+      for (let c = 0; c < row.length; c++) {
+        const cellText = String(row[c] ?? "").trim();
+        if (!cellText) continue;
+
+        let nextVal = "";
+        for (let k = c + 1; k < row.length; k++) {
+          if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
+            nextVal = String(row[k]).trim();
+            break;
+          }
+        }
+
+        const keyLower = cellText.toLowerCase();
+
+        if (keyLower === "marker name" && nextVal) {
+          result.markerName = nextVal;
+          const upMk = nextVal.toUpperCase();
+          if (upMk.includes("OGOW")) result.direction = "OGOW";
+          else if (upMk.includes("OPOW")) result.direction = "OPOW";
+        }
+        else if (keyLower === "marker width" && nextVal) {
+          const m = nextVal.match(/([\d.]+)/);
+          if (m) result.cw = parseFloat(m[1]);
+        }
+        else if (keyLower === "marker length" && nextVal) {
+          result.markerLength = nextVal;
+        }
+        else if (keyLower === "layout" && nextVal) {
+          result.layout = nextVal;
+        }
+        else if (keyLower === "efficiency" && nextVal) {
+          const num = parseFloat(nextVal.replace("%", ""));
+          if (!isNaN(num)) {
+            result.efficiency = num <= 1 ? +(num * 100).toFixed(2) : +num.toFixed(2);
+          }
+        }
+        else if (keyLower === "yield per bundle" && nextVal) {
+          const m = nextVal.match(/([\d.]+)/);
+          if (m) result.yieldPerBundle = parseFloat(m[1]);
+        }
+        else if (keyLower === "complete bundles" && !inSizeTable && nextVal) {
+          const num = parseInt(nextVal, 10);
+          if (!isNaN(num)) result.totalBundles = num;
+        }
+        else if (keyLower === "shrinkage" && nextVal) {
+          const nums = nextVal.match(/[\d.]+/g);
+          if (nums && nums.length >= 2) {
+            result.shrinkage = `${nums[0]}x${nums[1]}`;
+          } else {
+            result.shrinkage = nextVal;
+          }
+        }
+      }
+
+      const normalizedRow = row.map(v => String(v ?? "").trim().toLowerCase());
+      const sIdx = normalizedRow.indexOf("size");
+      const oIdx = normalizedRow.indexOf("order");
+      if (sIdx !== -1 && oIdx !== -1) {
+        inSizeTable = true;
+        sizeHeaderCol = sIdx;
+        orderCol = oIdx;
+        styleNameCol = normalizedRow.indexOf("style name");
+        pcsBundleCol = normalizedRow.findIndex(h => h.includes("pieces") && h.includes("bundle"));
+        continue;
+      }
+
+      if (inSizeTable) {
+        if (normalizedRow.some(v => v.startsWith("total"))) {
+          inSizeTable = false;
+          continue;
+        }
+        if (styleNameCol !== -1 && row[styleNameCol] && !result.styleName) {
+          result.styleName = String(row[styleNameCol]).trim().replace(/_\d+[xX]\d+$/, "");
+        }
+        const sz = String(row[sizeHeaderCol] ?? "").trim();
+        const ord = row[orderCol];
+        if (sz && ord !== undefined && ord !== null && String(ord).trim() !== "") {
+          sizeRatios.push(`${sz}:${String(ord).trim()}`);
+        }
+        if (pcsBundleCol !== -1 && row[pcsBundleCol] !== undefined && row[pcsBundleCol] !== null && String(row[pcsBundleCol]).trim() !== "") {
+          partsSet.add(String(row[pcsBundleCol]).trim());
+        }
+      }
+    }
+
+    if (sizeRatios.length > 0) {
+      result.orderRatio = sizeRatios.join(", ");
+    }
+    if (partsSet.size > 0) {
+      result.partsPerBundle = Array.from(partsSet).join(" / ") + " pcs";
+    }
+
+    result.markerTypeCombined = [result.layout, result.direction].filter(Boolean).join(" / ");
+    for (const r of rows.slice(0, 6)) { const v = r.find(x => typeof x === 'string' && /^\s*[A-Za-z]:\\/.test(x)); if (v) { result.tumPath = v.trim().replace(/\\{2,}/g, '\\'); break; } }
+    return result;
+  }
+
+  const store = {};
+  function setAuto(id, txt) {
+    const el = document.getElementById(id);
+    if (!el.value || el.dataset.auto === '1') { el.value = txt; el.dataset.auto = '1'; }
+  }
+  document.addEventListener('input', e => { if (e.target.dataset) delete e.target.dataset.auto; });
+  function autoComments() {
+    const p = store.prev, c = store.curr;
+    if (!p || !c) return;
+    const ch = (a, b, u = '') => a == b ? `${a}${u} (No change)` : `${a}${u} to ${b}${u}`;
+    setAuto('commCW', ch(p.cw, c.cw, ' in'));
+    setAuto('commShrink', ch(p.shrinkage, c.shrinkage));
+    setAuto('commEff', ch(p.efficiency + '%', c.efficiency + '%'));
+    setAuto('commYY', `${p.markerLength} vs ${c.markerLength} (${c.totalBundles || p.totalBundles} Bdl)`);
+    setAuto('commRatioImp', p.orderRatio === c.orderRatio ? 'Order ratio unchanged' : 'Order ratio CHANGED - check');
+  }
+
+  function applyMiniMarkerData(side, data) {
+    if (data.styleName && (!document.getElementById('styleName').value || side === 'curr')) {
+      document.getElementById('styleName').value = data.styleName;
+    }
+    if (data.cw !== null) {
+      document.getElementById(side === 'prev' ? 'prevCW' : 'currCW').value = data.cw;
+    }
+    if (data.shrinkage) {
+      document.getElementById(side === 'prev' ? 'prevShrink' : 'currShrink').value = data.shrinkage;
+    }
+    if (data.efficiency !== null) {
+      document.getElementById(side === 'prev' ? 'prevEff' : 'currEff').value = data.efficiency;
+    }
+    if (data.yieldPerBundle !== null) {
+      document.getElementById(side === 'prev' ? 'prevYY' : 'currYY').value = data.yieldPerBundle;
+    }
+    if (data.markerTypeCombined) {
+      document.getElementById(side === 'prev' ? 'prevMarkerType' : 'currMarkerType').value = data.markerTypeCombined;
+    }
+    if (data.orderRatio) {
+      document.getElementById(side === 'prev' ? 'prevOrderRatio' : 'currOrderRatio').value = withTotal(data.orderRatio);
+    }
+    if (data.partsPerBundle) {
+      document.getElementById(side === 'prev' ? 'prevPartsQty' : 'currPartsQty').value = data.partsPerBundle;
+    }
+
+    recalculateAll();
+  }
+
+  function handleMarkerFileUpload(inputEl, side, cardId) {
+    inputEl.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        document.getElementById('parseStatus').textContent = "Excel parser script blocked/offline — check internet connection for SheetJS CDN.";
+        document.getElementById('parseStatus').className = 'badge err';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+          const parsed = parseTukatechMiniMarker(rows, file.name);
+          applyMiniMarkerData(side, parsed);
+          store[side] = parsed;
+          setMarkerImage(side, await extractMarkerImage(data));
+          autoComments();
+          updateRatioImpact();
+
+          document.getElementById(cardId).classList.add('loaded');
+          document.getElementById('parseStatus').textContent =
+            `Loaded ${side === 'prev' ? 'Previous' : 'Current'}: ${file.name} (CW:${parsed.cw}, Shrink:${parsed.shrinkage}, Eff:${parsed.efficiency}%, YY:${parsed.yieldPerBundle})`;
+          document.getElementById('parseStatus').className = 'badge ok';
+        } catch (err) {
+          document.getElementById('parseStatus').textContent = "Error reading file: " + err.message;
+          document.getElementById('parseStatus').className = 'badge err';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function loadUploadedPairDemo() {
+    const prevParsed = {
+      styleName: "WMG-4494-2027_Pull On Shorts",
+      cw: 56,
+      shrinkage: "4x4",
+      efficiency: 87.51,
+      yieldPerBundle: 0.389,
+      markerTypeCombined: "Single / OGOW",
+      orderRatio: "XS:1, S:2, M:3, L(10-12):3, XL:3, XXL:1",
+      partsPerBundle: "6 pcs"
+    };
+
+    const currParsed = {
+      styleName: "WMG-4494-2027_Pull On Shorts",
+      cw: 56,
+      shrinkage: "5x5",
+      efficiency: 86.94,
+      yieldPerBundle: 0.418,
+      markerTypeCombined: "Single / OGOW",
+      orderRatio: "XS:1, S:2, M:3, L(10-12):3, XL:3, XXL:1",
+      partsPerBundle: "6 pcs"
+    };
+
+    applyMiniMarkerData('prev', prevParsed);
+    applyMiniMarkerData('curr', currParsed);
+
+    document.getElementById('commCW').value = "56 in (No change)";
+    document.getElementById('commShrink').value = "4x4 to 5x5";
+    document.getElementById('commEff').value = "87.51% to 86.94%";
+    document.getElementById('commYY').value = "5yd 2.04in vs 5yd 15.63in (13 Bdl)";
+    document.getElementById('parseStatus').textContent = "Loaded WMG-4494-2027_Pull On Shorts (F05202026-82 vs F07272026-84)";
+    document.getElementById('parseStatus').className = "badge ok";
+  }
+
+  /* =========================================================================
+     TABLE RENDERING & CALCULATIONS
+     ========================================================================= */
+  function renderPomRows() {
+    const tbody = document.getElementById('pomBody');
+    tbody.innerHTML = '';
+
+    pomData.forEach((row, idx) => {
+      const tr = document.createElement('tr');
+      const isLast = idx === pomData.length - 1;
+      const bottomClass = isLast ? 'border-bottom-heavy' : '';
+
+      tr.innerHTML = `
+        <td class="border-left-heavy ${bottomClass}">
+          <input type="text" class="cell-input left" value="${esc(row.desc)}" oninput="updatePom(${idx}, 'desc', this.value)" />
+        </td>
+        <td class="${bottomClass}">
+          <input type="number" step="any" class="cell-input" value="${row.prev}" oninput="updatePom(${idx}, 'prev', this.value)" />
+        </td>
+        <td class="${bottomClass}">
+          <input type="number" step="any" class="cell-input" value="${row.curr}" oninput="updatePom(${idx}, 'curr', this.value)" />
+        </td>
+        <td id="pomDiff_${idx}" class="calc-cell ${bottomClass}">0</td>
+        <td id="pomPct_${idx}" class="calc-cell ${bottomClass}">0.0%</td>
+        <td class="border-right-heavy ${bottomClass}">
+          <input type="text" class="cell-input left" value="${esc(row.comm)}" oninput="updatePom(${idx}, 'comm', this.value)" />
+        </td>
+      `;
+
+      if (idx === 0) {
+        const snapTd = document.createElement('td');
+        snapTd.colSpan = 3;
+        snapTd.rowSpan = pomData.length;
+        snapTd.className = 'snapshot-box';
+        snapTd.innerHTML = `
+          <div class="snapshot-dropzone" id="snapDropzone" onclick="document.getElementById('snapshotFile').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event)">
+            ${snapshotImageDataUrl
+              ? `<img src="${snapshotImageDataUrl}" alt="Pattern Comparison Snapshot" />`
+              : `<div class="snapshot-placeholder">
+                   <strong>Click, Drop or Paste (Ctrl+V) Pattern Overlay Image</strong><br/>
+                   (<span class="red-txt">Red: Previous Pattern</span> vs <span class="green-txt">Green: Current Pattern</span>)<br/>
+                   <span style="font-size:11px;">Supports Tukatech / Gerber / Lectra overlay screenshot or PLT/PNG</span>
+                 </div>`
+            }
+          </div>
+        `;
+        tr.appendChild(snapTd);
+      }
+
+      tbody.appendChild(tr);
+    });
+
+    recalculatePom();
+  }
+
+  function esc(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+  function updatePom(idx, field, val) {
+    pomData[idx][field] = val;
+    if (field === 'comm' && pomData[idx].desc) commMap[pomData[idx].desc] = val;
+    recalculatePom();
+  }
+
+  function addPomRow() {
+    pomData.push({ desc: "", prev: "", curr: "", comm: "" });
+    renderPomRows();
+  }
+
+  function parseShrinkageSum(str) {
+    if (!str) return null;
+    const parts = String(str).toLowerCase().split('x').map(s => parseFloat(s.trim()));
+    if (parts.some(isNaN)) return null;
+    return parts.reduce((a, b) => a + b, 0);
+  }
+
+  function applyColorClass(el, mode) {
+    el.classList.remove('diff-good', 'diff-bad');
+    if (mode === 'good') el.classList.add('diff-good');
+    if (mode === 'bad') el.classList.add('diff-bad');
+  }
+
+  function ratioImpactCells() {
+    const val = id => { const el = document.getElementById(id), v = parseFloat(el.value); const raw = parseFloat(el.dataset.raw); return !isNaN(raw) && raw.toFixed(3) === el.value ? raw : v; };   // use unrounded value when it is still the auto-filled one
+    const a = val('prevRatioImp'), b = val('currRatioImp');
+    const dEl = document.getElementById('diffRatioImp'), iEl = document.getElementById('impRatioImp');
+    if (!isNaN(a) && !isNaN(b) && a !== 0) {
+      const d = b - a;
+      dEl.textContent = d.toFixed(3); dEl.className = 'calc-cell ' + (d > 0 ? 'bad' : d < 0 ? 'good' : '');
+      iEl.value = (d / a * 100).toFixed(2) + '%';
+    } else { dEl.textContent = ''; dEl.className = 'calc-cell'; }
+  }
+  function recalculateAll() {
+    ratioImpactCells();
+    // 1. Fabric CW
+    const prevCW = parseFloat(document.getElementById('prevCW').value);
+    const currCW = parseFloat(document.getElementById('currCW').value);
+    const diffCWEl = document.getElementById('diffCW');
+    const impCWEl = document.getElementById('impCW');
+
+    if (!isNaN(prevCW) && !isNaN(currCW) && prevCW !== 0) {
+      const d = currCW - prevCW;
+      const imp = -(d / prevCW) * 100;
+      diffCWEl.textContent = Number.isInteger(d) ? d : d.toFixed(2);
+      impCWEl.textContent = imp.toFixed(1) + '%';
+      const status = d > 0 ? 'good' : (d < 0 ? 'bad' : '');
+      applyColorClass(diffCWEl, status);
+      applyColorClass(impCWEl, status);
+    } else {
+      diffCWEl.textContent = '';
+      impCWEl.textContent = '';
+      applyColorClass(diffCWEl, '');
+      applyColorClass(impCWEl, '');
+    }
+
+    // 2. Shrinkage (Length x Width)
+    const prevSh = parseShrinkageSum(document.getElementById('prevShrink').value);
+    const currSh = parseShrinkageSum(document.getElementById('currShrink').value);
+    const diffShEl = document.getElementById('diffShrink');
+    const impShEl = document.getElementById('impShrink');
+
+    if (prevSh !== null && currSh !== null) {
+      const d = currSh - prevSh;
+      const imp = d;
+      diffShEl.textContent = Number.isInteger(d) ? d : d.toFixed(1);
+      impShEl.textContent = imp.toFixed(1) + '%';
+      const status = d > 0 ? 'bad' : (d < 0 ? 'good' : '');
+      applyColorClass(diffShEl, status);
+      applyColorClass(impShEl, status);
+    } else {
+      diffShEl.textContent = '';
+      impShEl.textContent = '';
+      applyColorClass(diffShEl, '');
+      applyColorClass(impShEl, '');
+    }
+
+    // 3. Marker Efficiency
+    const prevEff = parseFloat(document.getElementById('prevEff').value);
+    const currEff = parseFloat(document.getElementById('currEff').value);
+    const diffEffEl = document.getElementById('diffEff');
+    const impEffEl = document.getElementById('impEff');
+
+    if (!isNaN(prevEff) && !isNaN(currEff) && prevEff !== 0) {
+      const d = currEff - prevEff;
+      const imp = -(d / prevEff) * 100;
+      diffEffEl.textContent = Number.isInteger(d) ? d : d.toFixed(2);
+      impEffEl.textContent = imp.toFixed(1) + '%';
+      const status = d > 0 ? 'good' : (d < 0 ? 'bad' : '');
+      applyColorClass(diffEffEl, status);
+      applyColorClass(impEffEl, status);
+    } else {
+      diffEffEl.textContent = '';
+      impEffEl.textContent = '';
+      applyColorClass(diffEffEl, '');
+      applyColorClass(impEffEl, '');
+    }
+
+    // 4. Net YY
+    const prevYY = parseFloat(document.getElementById('prevYY').value);
+    const currYY = parseFloat(document.getElementById('currYY').value);
+    const diffYYEl = document.getElementById('diffYY');
+    const impYYEl = document.getElementById('impYY');
+
+    if (!isNaN(prevYY) && !isNaN(currYY) && prevYY !== 0) {
+      const d = currYY - prevYY;
+      const imp = (d / prevYY) * 100;
+      diffYYEl.textContent = d.toFixed(3).replace(/\.?0+$/, '').replace(/^-0?$/, '0');
+      impYYEl.textContent = imp.toFixed(1).replace(/^-0\.0$/, '0.0') + '%';
+      const status = d > 0 ? 'bad' : (d < 0 ? 'good' : '');
+      applyColorClass(diffYYEl, status);
+      applyColorClass(impYYEl, status);
+    } else {
+      diffYYEl.textContent = '';
+      impYYEl.textContent = '';
+      applyColorClass(diffYYEl, '');
+      applyColorClass(impYYEl, '');
+    }
+
+    recalculatePom();
+  }
+
+  function recalculatePom() {
+    pomData.forEach((row, idx) => {
+      const diffEl = document.getElementById(`pomDiff_${idx}`);
+      const pctEl = document.getElementById(`pomPct_${idx}`);
+      if (!diffEl || !pctEl) return;
+
+      const p = parseFloat(row.prev);
+      const c = parseFloat(row.curr);
+
+      if (!isNaN(p) && !isNaN(c)) {
+        const d = c - p;
+        const pct = p !== 0 ? (d / p) * 100 : (d * 100);
+        diffEl.textContent = Number.isInteger(d) ? d : d.toFixed(2);
+        pctEl.textContent = pct.toFixed(1) + '%';
+        const status = d > 0 ? 'bad' : (d < 0 ? 'good' : '');   // + = red, - = green
+        applyColorClass(diffEl, status);
+        applyColorClass(pctEl, status);
+      } else {
+        const has = String(row.prev) !== '' || String(row.curr) !== '';
+        diffEl.textContent = has ? 'N/A' : '0';
+        pctEl.textContent = has ? '' : '0.0%';
+        applyColorClass(diffEl, '');
+        applyColorClass(pctEl, '');
+      }
+    });
+  }
+
+  document.getElementById('snapshotFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) loadSnapshotFile(file);
+  });
+
+  function pasteStatus(t, ok) { const st = document.getElementById('parseStatus'); st.textContent = t; st.className = 'badge ' + (ok ? 'ok' : 'err'); }
+  document.addEventListener('paste', e => {
+    const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(i => i.type && i.type.startsWith('image/'));
+    if (!it) return;
+    e.preventDefault(); loadSnapshotFile(it.getAsFile()); pasteStatus('Pattern overlay image pasted from clipboard', true);
+  });
+  async function pasteImageFromClipboard() {
+    try {
+      for (const item of await navigator.clipboard.read()) {
+        const t = item.types.find(x => x.startsWith('image/'));
+        if (t) { loadSnapshotFile(await item.getType(t)); pasteStatus('Pattern overlay image pasted from clipboard', true); return; }
+      }
+      pasteStatus('No image found in the clipboard - copy the overlay picture first', false);
+    } catch (err) { pasteStatus('Browser blocked clipboard access - click the page and press Ctrl+V instead', false); }
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) loadSnapshotFile(file);
+  }
+
+  function loadSnapshotFile(file) {
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      snapshotImageDataUrl = evt.target.result;
+      renderPomRows();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearAll() {
+    document.querySelectorAll('input[type="text"], input[type="number"], textarea').forEach(el => el.value = '');
+    document.querySelectorAll('input[type="file"]').forEach(el => el.value = '');
+    document.querySelectorAll('.upload-card').forEach(el => el.classList.remove('loaded'));
+    pomData = Array.from({ length: 13 }, () => ({ desc: "", prev: "", curr: "", comm: "" }));
+    snapshotImageDataUrl = "";
+    delete store.prev; delete store.curr;
+    clearRatioPaste(); zipPool = []; zipPair = null; document.getElementById("zipInfo").innerHTML = ""; document.getElementById("zipSel").style.display = "none"; zipSel = null; setMarkerImage("prev", null); setMarkerImage("curr", null);
+    zipAll = []; globalWaste = ""; document.getElementById("rvGlobal").value = ""; rvDefaults(); specs.prev = specs.curr = null; specModel = null; commMap = {}; customSet = new Set(); flt[1] = flt[2] = "all"; flt1.value = flt2.value = "all"; document.getElementById("sheet2Box").style.display = "none"; delete sizeSel.dataset.user; fillSizeSelect();
+    document.getElementById('parseStatus').textContent = "Cleared — Upload Mini Markers & Specs";
+    document.getElementById('parseStatus').className = "badge";
+    renderPomRows();
+    recalculateAll();
+  }
+
+  function exportCSV() {
+    const rows = [
+      ["YY Comparison Check List"],
+      ["Style Name", document.getElementById('styleName').value, "", "", "Date", document.getElementById('reportDate').value],
+      [],
+      ["Particular", "Previous Req", "Current Req", "Difference", "Impact (Approx)", "Comments", "Other Info", "Previous Req", "Current Req"],
+      ["Fabric CW", document.getElementById('prevCW').value, document.getElementById('currCW').value, document.getElementById('diffCW').textContent, document.getElementById('impCW').textContent, document.getElementById('commCW').value, "Marker Type", document.getElementById('prevMarkerType').value, document.getElementById('currMarkerType').value],
+      ["Shrinkage (Length x Width)", document.getElementById('prevShrink').value, document.getElementById('currShrink').value, document.getElementById('diffShrink').textContent, document.getElementById('impShrink').textContent, document.getElementById('commShrink').value, "Order Ratio", document.getElementById('prevOrderRatio').value, document.getElementById('currOrderRatio').value],
+      ["Marker Efficiency", document.getElementById('prevEff').value, document.getElementById('currEff').value, document.getElementById('diffEff').textContent, document.getElementById('impEff').textContent, document.getElementById('commEff').value, "Parts Qty Per Bundle", document.getElementById('prevPartsQty').value, document.getElementById('currPartsQty').value],
+      ["Net YY", document.getElementById('prevYY').value, document.getElementById('currYY').value, document.getElementById('diffYY').textContent, document.getElementById('impYY').textContent, document.getElementById('commYY').value],
+      [],
+      ["POM Description", "Previous Spec (" + (document.getElementById("sizeSel").value || "") + ")", "Current Spec", "Difference Value", "Difference %", "Comments"]
+    ];
+
+    pomData.forEach((r, idx) => {
+      if (r.desc || r.prev || r.curr) {
+        rows.push([
+          r.desc,
+          r.prev,
+          r.curr,
+          document.getElementById(`pomDiff_${idx}`).textContent,
+          document.getElementById(`pomPct_${idx}`).textContent,
+          r.comm
+        ]);
+      }
+    });
+
+    const csv = rows.map(e => e.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    link.download = `YY_Comparison_${document.getElementById('styleName').value || 'Report'}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  /* =========================================================================
+     SPEC COMPARISON (one size at a time, master size by default)
+     ========================================================================= */
+  const sizeSel = document.getElementById('sizeSel');
+  const specs = { prev: null, curr: null };
+  let commMap = {};
+
+  function parseSpecSheet(ws) {
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    const h = rows.findIndex(r => String(r[0] ?? '').trim().toLowerCase().startsWith('pom'));
+    if (h < 0) return null;
+    const head = rows[h].map(v => String(v ?? '').trim());
+    const tp = head.findIndex(x => /^tol\s*\(\+\)/i.test(x));
+    const tm = head.findIndex(x => /^tol\s*\(-\)/i.test(x));
+    if (tp < 0 && tm < 0) return null;
+    const start = Math.max(tp, tm) + 1;
+    const sizeCols = [];
+    for (let c = start; c < head.length && head[c]; c++) sizeCols.push([c, head[c]]);
+    const out = []; let blank = 0;
+    for (let r = h + 1; r < rows.length; r++) {
+      const row = rows[r], nm = String(row[1] ?? '').trim();
+      if (!nm) { if (++blank >= 2) break; continue; }
+      blank = 0;
+      const vals = {};
+      sizeCols.forEach(([c, sz]) => { const v = row[c]; if (v !== '' && v != null && !isNaN(parseFloat(v))) vals[sz] = parseFloat(v); });
+      out.push({ pom: String(row[0] ?? '').trim(), name: nm, tol: tp >= 0 ? row[tp] : '', vals });
+    }
+    return { sizes: sizeCols.map(x => x[1]), rows: out };
+  }
+  function parseSpec(wb) {          // workbook may have SOP / SPEC / SPEC (2) / Sheet2 ... -> choose the best grading sheet
+    let best = null; const isSpec = n => /^spec$/i.test(n.trim());
+    for (const name of wb.SheetNames) {
+      const r = parseSpecSheet(wb.Sheets[name]); if (!r) continue;
+      r.sheet = name; r.score = r.rows.filter(x => Object.keys(x.vals).length).length;
+      if (!best || r.score > best.score || (r.score === best.score && isSpec(name) && !isSpec(best.sheet))) best = r;
+    }
+    if (!best || best.score < 3) throw new Error('No grading spec table (POM # / Tol / sizes) found');
+    for (const name of wb.SheetNames) {                       // e.g. "SIZE-12" on the measurement sheet = base/master size
+      const rr = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "" }).slice(0, 25);
+      for (const row of rr) for (const v of row) { const m = String(v).trim().match(/^SIZE\s*[-:]\s*([A-Za-z0-9()\/]+)$/i); if (m && best.sizes.includes(m[1])) { best.baseSize = m[1]; break; } if (best.baseSize) break; }
+      if (best.baseSize) break;
+    }
+    return best;
+  }
+
+  function detectMaster() {
+    for (const k of ['curr', 'prev']) if (specs[k] && specs[k].baseSize) return specs[k].baseSize;   // explicit base size in the file
+    const cnt = {}; const order = [];
+    ['prev', 'curr'].forEach(k => specs[k] && specs[k].sizes.forEach(sz => {
+      if (!(sz in cnt)) { cnt[sz] = 0; order.push(sz); }
+      cnt[sz] += specs[k].rows.filter(r => sz in r.vals).length;
+    }));
+    if (!order.length) return null;
+    const max = Math.max(...order.map(sz => cnt[sz])), top = order.filter(sz => cnt[sz] === max);
+    return top[Math.floor((top.length - 1) / 2)];          // most-measured size; on a tie take the middle one
+  }
+
+  function fillSizeSelect() {
+    const all = [];
+    ['prev', 'curr'].forEach(k => specs[k] && specs[k].sizes.forEach(sz => { if (!all.includes(sz)) all.push(sz); }));
+    const master = detectMaster();
+    const keep = sizeSel.dataset.user && all.includes(sizeSel.value) ? sizeSel.value : master;
+    sizeSel.innerHTML = all.length ? all.map(sz => `<option value="${esc(sz)}">${esc(sz)}${sz === master ? ' (master)' : ''}</option>`).join('') : '<option value="">(load specs)</option>';
+    if (keep) sizeSel.value = keep;
+  }
+
+  /* ---- spec model: every POM x every size, shared by Sheet 1 (one size) and Sheet 2 (all sizes) ---- */
+  let specModel = null, lastDiff = 0, modalFor = 1; const flt = { 1: 'all', 2: 'all' }; let customSet = new Set();
+  const normKey = t => String(t).toUpperCase().replace(/\s+/g, ' ').trim();
+  const MAJOR_RE = /WAIST|HIP|SEAT|THIGH|RISE|INSEAM|OUTSEAM|LEG OPENING|KNEE|CHEST|BUST|SHOULDER|SLEEVE|NECK|SWEEP|LENGTH/i, MINOR_RE = /HEIGHT|PLACEMENT|POCKET|ELASTIC|BELT|LOOP|TAB\b/i;
+  function majorSaved() { try { const j = localStorage.getItem('yy_major_poms'); return j ? new Set(JSON.parse(j)) : null; } catch (e) { return null; } }
+  const isMajor = r => { const m = majorSaved(); return m ? m.has(r.key) : (MAJOR_RE.test(r.name) && !MINOR_RE.test(r.name)); };
+
+  function buildSpecModel() {
+    if (!specs.prev || !specs.curr) { specModel = null; return; }
+    const keyed = sp => { const seen = {}; return sp.rows.map(r => { const k = normKey(r.name); seen[k] = (seen[k] || 0) + 1; return { ...r, key: k + (seen[k] > 1 ? '#' + seen[k] : '') }; }); };
+    const P = keyed(specs.prev), C = keyed(specs.curr), cm = new Map(C.map(r => [r.key, r])), used = new Set(), rows = [];
+    const add = (p, c) => { const b = c || p; rows.push({ key: b.key, name: b.name, pom: b.pom, desc: (b.pom ? b.pom + ' - ' : '') + b.name, tol: b.tol, p: p ? p.vals : null, c: c ? c.vals : null }); };
+    P.forEach(p => { const c = cm.get(p.key); if (c) used.add(p.key); add(p, c); });
+    C.forEach(c => { if (!used.has(c.key)) add(undefined, c); });
+    const sizes = []; [specs.prev, specs.curr].forEach(sp => sp.sizes.forEach(z => { if (!sizes.includes(z)) sizes.push(z); }));
+    specModel = { rows, sizes };
+  }
+  // null = no data, 'x' = only one side has it, number = current - previous
+  function diffAt(r, z) {
+    const a = r.p && z in r.p ? r.p[z] : null, b = r.c && z in r.c ? r.c[z] : null;
+    if (a == null && b == null) return null; if (a == null || b == null) return 'x';
+    const d = b - a; return Math.abs(d) > 1e-9 ? d : 0;
+  }
+  const isChg = d => d !== null && d !== 0;
+  const anyChg = r => specModel.sizes.some(z => isChg(diffAt(r, z)));
+  const passFilter = (mode, r, chg) => mode === 'major' ? isMajor(r) : mode === 'impact' ? chg : mode === 'custom' ? customSet.has(r.key) : true;
+  const fmtN = v => v == null ? '' : String(Number(v.toFixed(4)));
+  const fltName = m => ({ all: 'All POM', major: 'Major POM', impact: 'Impact POM', custom: 'Custom POM' })[m];
+
+  function buildSpecTable() {
+    const sz = sizeSel.value;
+    document.getElementById('prevSizeLabel').value = sz;
+    document.getElementById('currSizeLabel').value = sz;
+    buildSpecModel();
+    if (!specModel || !sz) { renderSheet2(); return; }
+    const all = [];
+    specModel.rows.forEach(r => { const d = diffAt(r, sz); if (d !== null) all.push({ r, ch: isChg(d) }); });
+    const nChg = all.filter(x => x.ch).length, shown = all.filter(x => passFilter(flt[1], x.r, x.ch));
+    pomData = shown.map(({ r }) => ({
+      desc: r.desc, prev: r.p && sz in r.p ? r.p[sz] : '', curr: r.c && sz in r.c ? r.c[sz] : '',
+      comm: commMap[r.desc] !== undefined ? commMap[r.desc] : (!r.p ? 'New POM' : !r.c ? 'POM removed' : '')
+    }));
+    while (pomData.length < 13) pomData.push({ desc: "", prev: "", curr: "", comm: "" });
+    renderPomRows(); lastDiff = nChg;
+    document.getElementById('parseStatus').textContent = `Size ${sz} \u00b7 ${fltName(flt[1])}: ${shown.length} of ${all.length} POMs shown, ${nChg} impacted`;
+    document.getElementById('parseStatus').className = 'badge ' + (nChg ? 'err' : 'ok');
+    renderSheet2();
+  }
+
+  function renderSheet2() {
+    const box = document.getElementById('sheet2Box'), t = document.getElementById('sizeTable');
+    if (!specModel) { box.style.display = 'none'; return; }
+    const sizes = specModel.sizes, all = specModel.rows.map(r => ({ r, ds: sizes.map(z => diffAt(r, z)), ch: anyChg(r) }));
+    const rows = all.filter(x => passFilter(flt[2], x.r, x.ch));
+    const nm = id => (document.getElementById(id) || {}).value || '';
+    const mk = side => (store[side] && (store[side].markerName || '')) || '';
+    let h = `<tr><th class="s2t" colspan="${3 + sizes.length * 3}">ALL SIZE MEASUREMENT IMPACT &mdash; ${esc(nm('styleName'))} &nbsp;|&nbsp; ${esc(fltName(flt[2]))}: ${rows.length} of ${all.length} POMs, ${all.filter(x => x.ch).length} impacted` +
+      (mk('prev') || mk('curr') ? `<br><span style="font-weight:400;font-size:11px">Previous: ${esc(mk('prev'))} &nbsp;|&nbsp; Current: ${esc(mk('curr'))}</span>` : '') + `</th></tr>`;
+    h += `<tr><th rowspan="2">POM</th><th rowspan="2">Description</th><th rowspan="2">Tol \u00b1</th>${sizes.map(z => `<th colspan="3">Size ${esc(z)}</th>`).join('')}</tr>`;
+    h += `<tr>${sizes.map(() => '<th class="sub">Prev</th><th class="sub">Curr</th><th class="sub">\u0394</th>').join('')}</tr>`;
+    h += rows.map(x => {
+      const tol = parseFloat(x.r.tol);
+      return `<tr class="${x.ch ? 'chg' : ''}"><td>${esc(x.r.pom)}</td><td class="l">${esc(x.r.name)}</td><td>${isNaN(tol) ? '' : Math.abs(tol)}</td>` + sizes.map((z, i) => {
+        const a = x.r.p && z in x.r.p ? x.r.p[z] : null, b = x.r.c && z in x.r.c ? x.r.c[z] : null, d = x.ds[i];
+        return `<td>${fmtN(a)}</td><td>${fmtN(b)}</td><td class="dl${typeof d === 'number' && d !== 0 ? (d > 0 ? ' bad' : ' good') : ''}">${d === null ? '' : d === 'x' ? 'N/A' : (d > 0 ? '+' : '') + fmtN(d)}</td>`;
+      }).join('') + '</tr>';
+    }).join('');
+    t.innerHTML = h; box.style.display = '';
+  }
+
+  /* ---- filters + custom picker ---- */
+  function onFilter(n) {
+    const v = document.getElementById('flt' + n).value;
+    if (v === 'custom') { openPomModal(n); return; }
+    flt[n] = v; buildSpecTable();
+  }
+  function openPomModal(n) {
+    if (!specModel) { const st = document.getElementById('parseStatus'); st.textContent = 'Load both specs first'; st.className = 'badge err'; document.getElementById('flt' + n).value = flt[n]; return; }
+    modalFor = n; document.getElementById('pomSearch').value = '';
+    document.getElementById('pomList').innerHTML = specModel.rows.map(r => `<label class="pom-row" data-t="${esc(r.desc.toLowerCase())}"><input type="checkbox" data-k="${esc(r.key)}"${customSet.has(r.key) ? ' checked' : ''}><span>${esc(r.desc)}</span>${anyChg(r) ? '<em>impacted</em>' : ''}</label>`).join('');
+    document.getElementById('pomModal').style.display = 'flex';
+  }
+  function closePomModal() { document.getElementById('pomModal').style.display = 'none'; document.getElementById('flt' + modalFor).value = flt[modalFor]; }
+  function filterPomList() { const q = document.getElementById('pomSearch').value.toLowerCase(); document.querySelectorAll('#pomList .pom-row').forEach(l => { l.style.display = l.dataset.t.includes(q) ? '' : 'none'; }); }
+  function pomPick(mode) {
+    document.querySelectorAll('#pomList input').forEach(cb => {
+      const r = specModel.rows.find(x => x.key === cb.dataset.k);
+      cb.checked = mode === 'all' ? true : mode === 'none' ? false : mode === 'impact' ? anyChg(r) : isMajor(r);
+    });
+  }
+  const ticked = () => [...document.querySelectorAll('#pomList input:checked')].map(cb => cb.dataset.k);
+  function applyPomModal() {
+    customSet = new Set(ticked()); flt[modalFor] = 'custom';
+    document.getElementById('flt' + modalFor).value = 'custom';
+    document.getElementById('pomModal').style.display = 'none'; buildSpecTable();
+  }
+  function saveMajor() { try { localStorage.setItem('yy_major_poms', JSON.stringify(ticked())); } catch (e) {} const st = document.getElementById('parseStatus'); st.textContent = `Major POM list saved (${ticked().length} POMs)`; st.className = 'badge ok'; }
+  function resetMajor() { try { localStorage.removeItem('yy_major_poms'); } catch (e) {} const st = document.getElementById('parseStatus'); st.textContent = 'Major POM list reset to automatic'; st.className = 'badge ok'; }
+
+  function swapSpecs() {
+    [specs.prev, specs.curr] = [specs.curr, specs.prev];
+    fillSizeSelect(); buildSpecTable();
+  }
+
+  function handleSpecUpload(inputEl, side, cardId) {
+    inputEl.addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const st = document.getElementById('parseStatus');
+      if (typeof XLSX === 'undefined') { st.textContent = 'Excel parser script blocked/offline - check internet connection.'; st.className = 'badge err'; return; }
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          specs[side] = parseSpec(XLSX.read(new Uint8Array(evt.target.result), { type: 'array' }));
+          document.getElementById(cardId).classList.add('loaded');
+          fillSizeSelect();
+          if (specs.prev && specs.curr) buildSpecTable();
+          else { st.textContent = `Loaded ${side === 'prev' ? 'Previous' : 'Current'} spec: ${file.name} (${specs[side].rows.length} POMs). Waiting for the other spec.`; st.className = 'badge ok'; }
+        } catch (err) { st.textContent = 'Error reading spec: ' + err.message; st.className = 'badge err'; }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  /* =========================================================================
+     EXPORT: Excel + PDF  (both read the on-screen table so output = screen)
+     ========================================================================= */
+  const isCtl = n => /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName);
+  function ctlText(n) {
+    if (n.type === 'date' && n.value) { const [y, m, d] = n.value.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(); }
+    if (n.tagName === 'SELECT') return n.selectedOptions[0] ? n.selectedOptions[0].text : '';
+    return n.value;
+  }
+  function textSegs(node, out) {
+    node.childNodes.forEach(n => {
+      if (n.nodeType === 3) { const t = n.textContent.replace(/\s+/g, ' '); if (t.trim() || t === ' ') out.push({ text: t, el: n.parentElement }); }
+      else if (n.nodeType === 1) {
+        if (isCtl(n)) out.push({ text: ctlText(n), el: n, ctl: n });
+        else if (n.tagName === 'BR') out.push({ text: '\n', el: node });
+        else if (n.tagName !== 'IMG' && !n.classList.contains('snapshot-placeholder')) textSegs(n, out);
+      }
+    });
+    return out;
+  }
+  const argb = c => {
+    const m = (c || '').match(/rgba?\(([^)]+)\)/); if (!m) return null;
+    const [r, g, b, a = 1] = m[1].split(',').map(x => parseFloat(x));
+    if (a === 0) return null;
+    return 'FF' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  };
+  const fontOf = el => { const cs = getComputedStyle(el); const f = { name: 'Calibri', size: Math.round(parseFloat(cs.fontSize) * 0.75 * 2) / 2, bold: parseInt(cs.fontWeight) >= 600 }; const col = argb(cs.color); if (col) f.color = { argb: col }; return f; };
+
+  async function addSheetFromTable(wb, tbl, title) {
+    const ws = wb.addWorksheet(title, { views: [{ showGridLines: false }], pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 1, margins: { left: .3, right: .3, top: .3, bottom: .3, header: 0, footer: 0 } } });
+    // 1) place every cell on a grid (handles rowspan / colspan)
+    const occ = [], cells = [];
+    const trs = [...tbl.rows].filter(tr => getComputedStyle(tr).display !== 'none');
+    trs.forEach((tr, r) => {
+      occ[r] = occ[r] || []; let c = 0;
+      [...tr.cells].forEach(td => {
+        while (occ[r][c]) c++;
+        const rs = td.rowSpan || 1, cs = td.colSpan || 1;
+        for (let i = 0; i < rs; i++) for (let k = 0; k < cs; k++) { (occ[r + i] = occ[r + i] || [])[c + k] = true; }
+        cells.push({ td, r, c, rs, cs }); c += cs;
+      });
+    });
+    // 2) column widths / row heights from the screen
+    const colPx = [];
+    cells.forEach(x => { if (x.cs === 1) { const w = x.td.getBoundingClientRect().width; if (w && !colPx[x.c]) colPx[x.c] = w; } });
+    const ncols = Math.max(...cells.map(x => x.c + x.cs)); for (let c = 0; c < ncols; c++) ws.getColumn(c + 1).width = colPx[c] ? colPx[c] / 7 : 14;
+    trs.forEach((tr, r) => { const h = tr.getBoundingClientRect().height; if (h) ws.getRow(r + 1).height = h * 0.75; });
+    // 3) write cells
+    const side = (cs, n) => { const w = parseFloat(cs['border' + n + 'Width']); if (!(w > 0) || cs['border' + n + 'Style'] === 'none') return undefined; return { style: w >= 1.4 ? 'medium' : 'thin', color: { argb: argb(cs['border' + n + 'Color']) || 'FF000000' } }; };
+    for (const { td, r, c, rs, cs } of cells) {
+      if (rs > 1 || cs > 1) ws.mergeCells(r + 1, c + 1, r + rs, c + cs);
+      const cell = ws.getCell(r + 1, c + 1), st = getComputedStyle(td);
+      let segs = td.querySelector('.snapshot-dropzone') ? [] : textSegs(td, []);
+      while (segs.length && segs[0].text.trim() === '' && segs[0].text !== '\n') segs.shift();
+      while (segs.length && segs[segs.length - 1].text.trim() === '' && segs[segs.length - 1].text !== '\n') segs.pop();
+      if (segs.length) { segs[0].text = segs[0].text.replace(/^ +/, ''); segs[segs.length - 1].text = segs[segs.length - 1].text.replace(/ +$/, ''); }
+      const baseEl = segs.length ? (segs.find(g => g.ctl) || segs[0]).el : td;
+      cell.font = fontOf(baseEl);
+      const keys = new Set(segs.map(g => JSON.stringify(fontOf(g.el))));
+      if (keys.size > 1) cell.value = { richText: segs.map(g => ({ text: g.text, font: fontOf(g.el) })) };
+      else {
+        const txt = segs.map(g => g.text).join('');
+        const only = segs.length === 1 && segs[0].ctl;
+        cell.value = only && segs[0].ctl.type === 'number' && txt !== '' && !isNaN(txt) ? Number(txt) : txt;
+      }
+      const bg = argb(st.backgroundColor); if (bg) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+      const ta = (segs.find(g => g.ctl) ? getComputedStyle(segs.find(g => g.ctl).el) : st).textAlign;
+      cell.alignment = { horizontal: ta === 'center' ? 'center' : (ta === 'right' || ta === 'end') ? 'right' : 'left', vertical: 'middle', wrapText: true };
+      cell.border = { top: side(st, 'Top'), left: side(st, 'Left'), bottom: side(st, 'Bottom'), right: side(st, 'Right') };
+      const img = td.querySelector('img');
+      if (img && img.src.startsWith('data:image')) {
+        const ext = /png/.test(img.src.slice(0, 20)) ? 'png' : /gif/.test(img.src.slice(0, 20)) ? 'gif' : 'jpeg';
+        const id = wb.addImage({ base64: img.src, extension: ext });
+        const R = img.getBoundingClientRect();
+        if (R.width) ws.addImage(id, { tl: { col: c + 0.03, row: r + 0.03 }, ext: { width: R.width, height: R.height }, editAs: 'oneCell' });
+        else ws.addImage(id, { tl: { col: c, row: r }, br: { col: c + cs, row: r + rs }, editAs: 'oneCell' });
+      }
+    }
+  }
+  async function buildExcelBuffer() {
+    const wb = new ExcelJS.Workbook();
+    await addSheetFromTable(wb, document.getElementById('yyTable'), 'YY Comparison');
+    if (document.getElementById('sheet2Box').style.display !== 'none') await addSheetFromTable(wb, document.getElementById('sizeTable'), 'All Size Impact');
+    return wb.xlsx.writeBuffer();
+  }
+
+  function fileBase() {
+    const n = (document.getElementById('styleName').value || 'Report').replace(/[^\w.\-]+/g, '_');
+    return `YY_Comparison_${n}`;
+  }
+  function download(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  async function exportExcel() {
+    const st = document.getElementById('parseStatus');
+    if (typeof ExcelJS === 'undefined') { st.textContent = 'Excel export library not loaded - check internet connection.'; st.className = 'badge err'; return; }
+    try {
+      const buf = await buildExcelBuffer();
+      download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fileBase() + '.xlsx');
+      st.textContent = 'Excel exported'; st.className = 'badge ok';
+    } catch (e) { st.textContent = 'Excel export failed: ' + e.message; st.className = 'badge err'; }
+  }
+
+  async function exportPDF() {
+    const st = document.getElementById('parseStatus');
+    if (typeof html2canvas === 'undefined' || !window.jspdf) { st.textContent = 'PDF library not loaded - check internet connection.'; st.className = 'badge err'; return; }
+    // clone the sheet, turning inputs into plain text so nothing is clipped
+    const src = document.querySelector('.sheet-wrapper'), srcTbl = document.getElementById('yyTable');
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff;';
+    const wrap = src.cloneNode(true); wrap.style.cssText = `width:${Math.ceil(src.getBoundingClientRect().width)}px;max-width:none;box-shadow:none;overflow:visible;`;
+    wrap.querySelector('#yyTable').removeAttribute('id');
+    const a = srcTbl.querySelectorAll('input,textarea,select'), b = wrap.querySelectorAll('input,textarea,select');
+    b.forEach((el, i) => {
+      const cs = getComputedStyle(a[i]); const d = document.createElement('div');
+      d.textContent = ctlText(a[i]);
+      d.style.cssText = `width:100%;white-space:pre-wrap;word-break:break-word;font:${cs.font};color:${cs.color};text-align:${cs.textAlign};line-height:1.25;padding:2px 3px;`;
+      el.replaceWith(d);
+    });
+    const dz = wrap.querySelector('.snapshot-dropzone');
+    if (dz) { dz.style.border = 'none'; dz.removeAttribute('onclick'); const ph = dz.querySelector('.snapshot-placeholder'); if (ph) ph.style.display = 'none'; }
+    const box = document.createElement('div'); box.style.cssText = 'background:#fff;display:inline-block;'; box.appendChild(wrap);
+    const s2 = document.getElementById('sheet2Wrap');
+    if (document.getElementById('sheet2Box').style.display !== 'none') {
+      const w2 = s2.cloneNode(true); w2.removeAttribute('id'); w2.querySelector('#sizeTable').removeAttribute('id');
+      w2.style.cssText = `margin-top:18px;box-shadow:none;overflow:visible;width:${Math.max(Math.ceil(s2.scrollWidth), Math.ceil(src.getBoundingClientRect().width))}px;max-width:none;`; box.appendChild(w2);
+    }
+    host.appendChild(box); document.body.appendChild(host);
+    try {
+      const sc = 2, canvas = await html2canvas(box, { scale: sc, backgroundColor: '#ffffff', useCORS: true, windowWidth: box.scrollWidth, scrollX: 0, scrollY: 0 });
+      const M = 18, w = canvas.width / sc * 0.75, h = canvas.height / sc * 0.75;          // px -> pt ; page = sheet size + margin
+      const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: [w + 2 * M, h + 2 * M], orientation: w >= h ? 'landscape' : 'portrait', compress: true });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', M, M, w, h);
+      pdf.save(fileBase() + '.pdf');
+      st.textContent = 'PDF exported'; st.className = 'badge ok';
+    } catch (e) { st.textContent = 'PDF export failed: ' + e.message; st.className = 'badge err'; }
+    finally { document.body.removeChild(host); }
+  }
+
+  /* =========================================================================
+     ORDER RATIO IMPACT  (weighted Gross YY per piece, same method as Ratio_YY_Analysis)
+     weighted YY = sum(qty x Gross YY of size) / sum(qty)
+     ========================================================================= */
+  let ratioData = null;
+  const normSize = z => String(z).trim().toUpperCase().replace(/^SIZE\s+/, '').replace(/["'\s]/g, '').replace(/\//g, '-').replace(/^XXXL$/, '3XL').replace(/^XXL$/, '2XL');
+  const baseSize = z => normSize(z).replace(/\(.*\)/, '');
+
+  function parseTukaPaste(text) {
+    const rows = [], seen = new Set(); let style = '';
+    for (const line of text.trim().split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const c = line.split('\t').map(x => x.trim());
+      if (c.length < 6) continue;
+      const a = c[0].toLowerCase(), b = (c[1] || '').toLowerCase();
+      if (a === 'average' || a === 'total') break;
+      if (a === 'style' || b === 'size') continue;
+      const gy = parseFloat(c[5]), bun = parseFloat(c[8]) || 0;
+      if (c[1] && !isNaN(gy) && !seen.has(c[1])) { seen.add(c[1]); rows.push({ size: c[1], gy, bundle: bun }); if (!style) style = c[0]; }
+    }
+    return rows.length ? { style, rows } : parseSizeYY(text);
+  }
+  function parseSizeYY(text) {          // simple list:  "Size  YY"  /  "5  0.351"
+    const rows = [], seen = new Set();
+    text.trim().split(/\r?\n/).forEach(line => {
+      const c = line.trim().split(/[\t ]+/); if (c.length < 2) return;
+      const y = parseFloat(c[c.length - 1]), z = c[0];
+      if (!isNaN(y) && y > 0 && y < 50 && !seen.has(z) && !/^(avg|average|total)/i.test(z)) { seen.add(z); rows.push({ size: z, gy: y, bundle: 0 }); }
+    });
+    return rows.length >= 2 ? { style: '', rows } : null;
+  }
+
+  /* ---- Tukatech marker (.tum, text based): per-size placed area + width + efficiency -> Gross YY ---- */
+  const stemOf = n => String(n || '').replace(/\.[^.]+$/, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  function parseTum(buf) {
+    const L = new TextDecoder('latin1').decode(buf).split(/\r?\n/);
+    const D = L.find(l => /^-D\s/.test(l)); if (!D) return null;
+    const n = D.trim().split(/\s+/).slice(1).map(Number), widthIn = n[1] / 2.54, eff = n[2] / 100;      // length cm, width cm, efficiency %
+    if (!(widthIn > 0) || !(eff > 0)) return null;
+    const rows = [];
+    L.forEach(l => {
+      const m = l.match(/^-S\s+(.+?)\s+(\d+)\s+(\d+\.\d+)\s+(\d+\.\d+)\s+\d+\s*$/); if (!m) return;       // size, bundles, area m2 (all bundles), cut length
+      const cnt = +m[2]; if (cnt > 0) rows.push({ size: m[1].trim(), bundle: cnt, gy: (+m[3] / cnt) * 1550.0031 / eff / widthIn / 36 });   // gross yd / pc-set
+    });
+    if (!rows.length) return null;
+    const F = L.find(l => /^-F\s/.test(l));
+    return { style: F ? F.slice(2).trim() : '', rows, eff, widthIn };
+  }
+  function loadRatioFromTum(tm, label, silent) {
+    ratioData = { style: tm.style, rows: tm.rows.map(r => ({ size: r.size, gy: r.gy, bundle: r.bundle })) };
+    document.getElementById('ratioPaste').value = 'Size\tGross YY (yd/pc)\n' + tm.rows.map(r => `${r.size}\t${r.gy.toFixed(4)}`).join('\n');
+    if (silent) return;
+    updateRatioImpact();
+    const st = document.getElementById('parseStatus'), info = `Tukatech marker read: ${label} \u2014 ${tm.rows.length} sizes, efficiency ${(tm.eff * 100).toFixed(2)}%, width ${tm.widthIn.toFixed(0)} in`;
+    st.textContent = info + (st.textContent.startsWith('Ratio impact') ? ' \u00b7 ' + st.textContent : ''); st.className = 'badge ok';
+  }
+  /* ---- marker folder path: tiny text + copied to the clipboard when Upload .tum is clicked ---- */
+  function tumFolder() {
+    const pth = (store.curr && store.curr.tumPath) || (store.prev && store.prev.tumPath) || '';
+    return pth.replace(/\\[^\\]*\.[A-Za-z0-9]{1,5}\s*$/, '').replace(/\\+$/, '');         // drop the file name, keep the folder
+  }
+  function updateTumPath() { const el = document.getElementById('tumPath'), f = tumFolder(); el.textContent = f; el.style.display = f ? '' : 'none'; }
+  function copyText(t) {
+    const fallback = () => { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} document.body.removeChild(a); return ok; };
+    try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).catch(fallback); return true; } } catch (e) {}
+    return fallback();
+  }
+  function openTumDialog() {
+    const f = tumFolder();
+    if (f) { copyText(f); pasteStatus('Folder path copied - press Ctrl+V in the file dialog (File name box) and Enter to jump there', true); }
+    document.getElementById('tumInput').click();
+  }
+
+  document.getElementById('tumInput').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { const tm = parseTum(new Uint8Array(await readBuf(f))); if (!tm) { pasteStatus('Could not read this file as a Tukatech marker (.tum)', false); return; } loadRatioFromTum(tm, f.name); }
+    catch (err) { pasteStatus('Error reading .tum: ' + err.message, false); }
+  });
+
+
+
+  const stripTotal = t => String(t || '').replace(/\s*=\s*[\d.]+\s*pcs?\s*$/i, '').trim();
+  function withTotal(t) {               // "XS:1, S:2 ..."  ->  "XS:1, S:2 ... = 13 pcs"
+    const base = stripTotal(t); if (!base || /%/.test(base)) return t;
+    const m = parseRatioText(base); if (!m) return t;
+    const n = Object.values(m).reduce((a, b) => a + b, 0);
+    return `${base} = ${+n.toFixed(2)} pcs`;
+  }
+  function parseRatioText(t) {
+    const m = {}; let any = false;
+    stripTotal(t).split(/[,;\n]+/).forEach(x => {
+      x = x.trim(); if (!x) return;
+      const g = x.match(/^(.+?)\s*[:=]\s*(\d+(?:\.\d+)?)\s*%?$/) || x.match(/^(.+?)\s+(\d+(?:\.\d+)?)\s*%?$/);
+      if (g) { const k = g[1].trim(); m[k] = (m[k] || 0) + parseFloat(g[2]); any = true; }
+    });
+    return any ? m : null;
+  }
+
+  function rowFor(label) {
+    const k = normSize(label);
+    let r = ratioData.rows.find(x => normSize(x.size) === k);
+    if (!r) { const cand = ratioData.rows.filter(x => baseSize(x.size) === baseSize(label)); if (cand.length === 1) r = cand[0]; }
+    return r;
+  }
+  function qtyBySize(map) {            // -> { rowIndex: qty }, unmatched labels
+    const q = {}, bad = [];
+    Object.entries(map).forEach(([lab, v]) => { const r = rowFor(lab); if (r) q[ratioData.rows.indexOf(r)] = (q[ratioData.rows.indexOf(r)] || 0) + v; else bad.push(lab); });
+    return { q, bad };
+  }
+  const weighted = q => { let n = 0, d = 0; Object.entries(q).forEach(([i, v]) => { n += v * ratioData.rows[i].gy; d += v; }); return d > 0 ? n / d : null; };
+
+  function updateRatioImpact() {
+    const box = document.getElementById('ratioDetail');
+    if (!ratioData) return;
+    const pEl = document.getElementById('prevOrderRatio'), cEl = document.getElementById('currOrderRatio');
+    if (!cEl.value.trim() && ratioData.rows.some(r => r.bundle > 0)) { cEl.value = withTotal(ratioData.rows.map(r => `${r.size}:${r.bundle}`).join(', ')); }   // Tukatech bundles = marker ratio
+    const P = parseRatioText(pEl.value), C = parseRatioText(cEl.value);
+    if (!P || !C) { box.innerHTML = `<div class="warn">Fill the ${!P ? 'Previous' : 'Current'} Order Ratio box (e.g. XS:1, S:2, M:3, L(10-12):3, XL:3, XXL:1) to calculate the impact.</div>`; return; }
+    const pq = qtyBySize(P), cq = qtyBySize(C), wp = weighted(pq.q), wc = weighted(cq.q);
+    const bad = [...new Set([...pq.bad, ...cq.bad])];
+    if (wp == null || wc == null) { box.innerHTML = '<div class="warn">No order-ratio size matched the pasted table sizes.</div>'; return; }
+    document.getElementById('prevRatioImp').value = wp.toFixed(3); document.getElementById('prevRatioImp').dataset.raw = wp;
+    document.getElementById('currRatioImp').value = wc.toFixed(3); document.getElementById('currRatioImp').dataset.raw = wc;
+    recalculateAll();
+    const d = wc - wp, pct = d / wp * 100, sum = o => Object.values(o).reduce((x, y) => x + y, 0);
+    setAuto('commRatioImp', Math.abs(d) < 5e-7 ? 'Order ratio unchanged' : `Order ratio changed: YY ${d > 0 ? '+' : ''}${d.toFixed(3)} yd/pc`);
+    const n = ratioData.rows.length, avgGy = ratioData.rows.reduce((a, r) => a + r.gy, 0) / n, pcs = o => { const t = sum(o); return Number.isInteger(t) ? t : t.toFixed(2); };
+    box.innerHTML = `<table class="rt"><tr><th>Size</th><th>Gross YY (Yds/Pc)</th><th>Ratio 1 (Previous)</th><th>Ratio 2 (Current)</th></tr>` +
+      ratioData.rows.map((r, i) => `<tr><td class="sz">${esc(r.size)}</td><td class="gy">${r.gy.toFixed(3)}</td><td class="r1">${pq.q[i] ?? ''}</td><td>${cq.q[i] ?? ''}</td></tr>`).join('') +
+      `<tr class="rt-tot"><td>Total Bundles / Pcs</td><td>${avgGy.toFixed(3)}</td><td>${pcs(pq.q)}</td><td>${pcs(cq.q)}</td></tr>` +
+      `<tr class="rt-pc"><td colspan="2">Weighted YY (Yds / Pc)</td><td>${wp.toFixed(3)}</td><td>${wc.toFixed(3)}</td></tr>` +
+      `<tr class="rt-dz"><td colspan="2">Weighted YY (Yds / Dz)</td><td>${(wp * 12).toFixed(3)}</td><td>${(wc * 12).toFixed(3)}</td></tr>` +
+      `<tr class="rt-imp"><td>Impact</td><td></td><td></td><td>${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</td></tr></table>` +
+      (bad.length ? `<div class="warn">Sizes not found in pasted table (ignored): ${esc(bad.join(', '))}</div>` : '');
+    const st = document.getElementById('parseStatus'); st.textContent = `Ratio impact: ${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`; st.className = 'badge ' + (Math.abs(d) < 5e-7 ? 'ok' : 'err');
+  }
+
+  function applyRatioPaste() {
+    const st = document.getElementById('parseStatus');
+    const data = parseTukaPaste(document.getElementById('ratioPaste').value);
+    if (!data) { st.textContent = 'Could not read the pasted table - copy the Tukatech Gross YY table including the Size and Bundles columns.'; st.className = 'badge err'; return; }
+    ratioData = data;
+    st.textContent = `Loaded ${data.rows.length} sizes from pasted table`; st.className = 'badge ok';
+    updateRatioImpact();
+  }
+  async function pasteRatioFromClipboard() {
+    const ta = document.getElementById('ratioPaste');
+    try { ta.value = await navigator.clipboard.readText(); applyRatioPaste(); }
+    catch (e) { ta.focus(); alert('Click inside the paste box and press Ctrl+V.'); }
+  }
+  function clearRatioPaste() {
+    ratioData = null; document.getElementById('ratioPaste').value = '';
+    document.getElementById('ratioDetail').innerHTML = '';
+  }
+  document.getElementById('ratioPaste').addEventListener('paste', () => setTimeout(applyRatioPaste, 50));
+  ['prevOrderRatio', 'currOrderRatio'].forEach(id => { const el = document.getElementById(id); el.addEventListener('input', updateRatioImpact); el.addEventListener('change', () => { el.value = withTotal(el.value); }); });
+  document.addEventListener('paste', e => {            // paste anywhere on the page (not inside a field)
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    const cd = e.clipboardData || window.clipboardData; if (!cd || typeof cd.getData !== 'function') return;
+    const t = cd.getData('text');
+    if (t && t.includes('\t') && /size/i.test(t)) { document.getElementById('ratioPaste').value = t; applyRatioPaste(); }
+  });
+
+  /* ---- mini marker picture: the largest image embedded in the marker workbook ---- */
+  const mmImg = { prev: null, curr: null };
+  async function extractMarkerImage(u8) {
+    try {
+      if (typeof JSZip === 'undefined') return null;
+      const z = await JSZip.loadAsync(u8); let best = null;
+      for (const n of Object.keys(z.files)) {
+        if (!/^xl\/media\//i.test(n) || z.files[n].dir) continue;
+        const b = await z.files[n].async('uint8array');
+        const mime = b[0] === 0xFF && b[1] === 0xD8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0x47 && b[1] === 0x49 ? 'image/gif' : null;
+        if (mime && (!best || b.length > best.b.length)) best = { b, mime };
+      }
+      if (!best) return null;
+      return await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob([best.b], { type: best.mime })); });
+    } catch (e) { return null; }
+  }
+  function renderMarkerImages() {
+    updateTumPath();
+    const any = mmImg.prev || mmImg.curr;
+    document.querySelectorAll('.mm-head,.mm-row,.mm-sp').forEach(r => { r.style.display = any ? '' : 'none'; });
+    ['prev', 'curr'].forEach(side => {
+      const S = side === 'prev' ? 'Prev' : 'Curr', st = store[side];
+      document.getElementById('mmHead' + S).textContent = `MINI MARKER \u2014 ${side === 'prev' ? 'PREVIOUS' : 'CURRENT'}` + (st ? `  |  ${st.markerName || ''}  |  Eff ${st.efficiency}%  |  Length ${st.markerLength}` : '');
+      document.getElementById('mmCell' + S).innerHTML = mmImg[side] ? `<img src="${mmImg[side]}" alt="mini marker">` : '<span style="color:#94a3b8;font-size:11px">No marker picture found in this file</span>';
+    });
+  }
+  function setMarkerImage(side, url) { mmImg[side] = url || null; renderMarkerImages(); }
+
+  /* =========================================================================
+     ZIP COMPARE : each zip may hold several markers (SHELL / POCKETING / INTERLINING ...)
+     + spec. Files are found by content; the person picks marker/spec by file name.
+     ========================================================================= */
+  let zipPool = [], zipPair = null, zipSel = null;
+  const readBuf = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsArrayBuffer(f); });
+  const mdy = (m, d, y) => new Date(+y, +m - 1, +d).getTime();
+  const fabricOf = n => { const b = n.replace(/\.[^.]+$/, ''); const m = b.match(/=([^=]+)$/); return (m ? m[1] : b).trim().toUpperCase().replace(/\s+/g, ' '); };
+
+  async function readZip(file) {
+    const zip = await JSZip.loadAsync(await readBuf(file));
+    const z = { name: file.name, markers: [], specs: [], tums: [], ignored: [], time: file.lastModified || 0 };
+    for (const [path, entry] of Object.entries(zip.files)) {
+      const base = path.split('/').pop();
+      if (entry.dir || /__MACOSX|^~\$|\.DS_Store/.test(path)) continue;
+      if (/\.tum$/i.test(base)) { try { const tm = parseTum(await entry.async('uint8array')); if (tm) z.tums.push({ name: base, data: tm }); else z.ignored.push(base); } catch (e) { z.ignored.push(base); } continue; }
+      if (!/\.(xls|xlsx|xlsm|csv)$/i.test(base)) { z.ignored.push(base); continue; }
+      let u8, wb; try { u8 = await entry.async('uint8array'); wb = XLSX.read(u8, { type: 'array' }); } catch (e) { z.ignored.push(base); continue; }
+      let mk = null;
+      let rowsA = null;
+      try { rowsA = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" }); mk = parseTukatechMiniMarker(rowsA, base); } catch (e) {}
+      if (mk && mk.efficiency > 0 && mk.yieldPerBundle > 0) { z.markers.push({ name: base, parsed: mk, fabric: fabricOf(base), img: await extractMarkerImage(u8), rv: parseMarkerReview(rowsA) }); continue; }
+      let sp = null; try { sp = parseSpec(wb); } catch (e) {}
+      if (sp) { z.specs.push({ name: base, data: sp }); continue; }
+      z.ignored.push(base);
+    }
+    z.specs.sort((x, y) => (/spec/i.test(y.name) ? 1 : 0) - (/spec/i.test(x.name) ? 1 : 0));
+    const dz = file.name.match(/D(\d{2})(\d{2})(\d{4})/), dm = z.markers[0] && z.markers[0].name.match(/F(\d{2})(\d{2})(\d{4})/);
+    z.time = dz ? mdy(dz[1], dz[2], dz[3]) : dm ? mdy(dm[1], dm[2], dm[3]) : z.time;
+    return z;
+  }
+
+  function autoSelect() {             // same fabric on both sides, SHELL first
+    const P = zipPair.prev, C = zipPair.curr;
+    const common = P.markers.map(m => m.fabric).filter(f => C.markers.some(m => m.fabric === f));
+    const pick = common.find(f => /^SHELL/.test(f)) || common[0];
+    const idx = (z, f) => Math.max(0, z.markers.findIndex(m => f ? m.fabric === f : /^SHELL/.test(m.fabric)));
+    zipSel = { prev: { m: idx(P, pick), s: 0 }, curr: { m: idx(C, pick), s: 0 } };
+  }
+
+  function fillZipUI() {
+    const $ = id => document.getElementById(id), P = zipPair.prev, C = zipPair.curr;
+    const opts = (arr, sel) => arr.length ? arr.map((x, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(x.name)}</option>`).join('') : '<option value="">(none found)</option>';
+    $('selPrevMarker').innerHTML = opts(P.markers, zipSel.prev.m); $('selCurrMarker').innerHTML = opts(C.markers, zipSel.curr.m);
+    $('selPrevSpec').innerHTML = opts(P.specs, zipSel.prev.s);     $('selCurrSpec').innerHTML = opts(C.specs, zipSel.curr.s);
+    $('zipPrevName').textContent = '(' + P.name + ')'; $('zipCurrName').textContent = '(' + C.name + ')';
+    const fp = (P.markers[zipSel.prev.m] || {}).fabric, fc = (C.markers[zipSel.curr.m] || {}).fabric, same = fp && fp === fc;
+    const fabs = [...new Set([...P.markers, ...C.markers].map(m => m.fabric))];
+    $('zipFabric').innerHTML = '<option value="">\u2014 custom \u2014</option>' + fabs.map(f => `<option value="${esc(f)}"${same && f === fp ? ' selected' : ''}>${esc(f)}</option>`).join('');
+    $('zipWarn').innerHTML = same || !fp || !fc ? '' : `<span class="w">\u26a0 Fabric mismatch: Previous = ${esc(fp)}, Current = ${esc(fc)} &mdash; not a like-for-like comparison.</span>`;
+    $('zipSel').style.display = 'flex';
+  }
+
+  function applyZipSide(side, z, sel) {
+    const mc = document.getElementById(side === 'prev' ? 'cardPrevMarker' : 'cardCurrMarker'), sc = document.getElementById(side === 'prev' ? 'cardPrevSpec' : 'cardCurrSpec');
+    const mk = z.markers[sel.m], sp = z.specs[sel.s];
+    if (mk) { applyMiniMarkerData(side, mk.parsed); store[side] = mk.parsed; mc.classList.add('loaded'); } else { delete store[side]; mc.classList.remove('loaded'); }
+    setMarkerImage(side, mk ? mk.img : null);
+    if (sp) { specs[side] = sp.data; sc.classList.add('loaded'); } else { specs[side] = null; sc.classList.remove('loaded'); }
+  }
+
+  function applyZipPair() {
+    const { prev, curr } = zipPair;
+    fillZipUI();
+    applyZipSide('prev', prev, zipSel.prev); applyZipSide('curr', curr, zipSel.curr);
+    const tumFor = (z, sel) => { const m = z.markers[sel.m]; return m ? z.tums.find(t => stemOf(t.name) === stemOf(m.name)) : null; };
+    const tm = tumFor(curr, zipSel.curr) || tumFor(prev, zipSel.prev); if (tm) loadRatioFromTum(tm.data, tm.name, true);   // Gross YY straight from the marker
+    autoComments(); fillSizeSelect(); buildSpecTable(); updateRatioImpact();
+    const ig = (t, z) => z.ignored.length ? `<i>${t} ignored: ${z.ignored.map(esc).join(', ')}</i>` : '';
+    document.getElementById('zipInfo').innerHTML = [ig('Previous', prev), ig('Current', curr)].filter(Boolean).join(' &nbsp;|&nbsp; ');
+    const st = document.getElementById('parseStatus'), miss = !store.prev || !store.curr || !specs.prev || !specs.curr;
+    const fp = (prev.markers[zipSel.prev.m] || {}).fabric, fc = (curr.markers[zipSel.curr.m] || {}).fabric;
+    if (miss) { st.textContent = 'Zip loaded, but a marker or spec was not found in one zip'; st.className = 'badge err'; return; }
+    const diffs = lastDiff;
+    st.textContent = `${fp === fc ? fp : '\u26a0 ' + fp + ' vs ' + fc}: efficiency ${store.prev.efficiency}% \u2192 ${store.curr.efficiency}%, YY ${store.prev.yieldPerBundle} \u2192 ${store.curr.yieldPerBundle}, ${diffs} spec difference(s) @ ${sizeSel.value}`;
+    st.className = 'badge ' + (fp === fc ? 'ok' : 'err');
+  }
+
+  function swapAll() {
+    if (!zipPair) { document.getElementById('parseStatus').textContent = 'Load two zip files first.'; document.getElementById('parseStatus').className = 'badge err'; return; }
+    zipPair = { prev: zipPair.curr, curr: zipPair.prev }; zipSel = { prev: zipSel.curr, curr: zipSel.prev }; applyZipPair();
+  }
+
+  [['selPrevMarker', 'prev', 'm'], ['selCurrMarker', 'curr', 'm'], ['selPrevSpec', 'prev', 's'], ['selCurrSpec', 'curr', 's']].forEach(([id, side, k]) =>
+    document.getElementById(id).addEventListener('change', e => { if (zipPair && e.target.value !== '') { zipSel[side][k] = +e.target.value; applyZipPair(); } }));
+  document.getElementById('zipFabric').addEventListener('change', e => {
+    const f = e.target.value; if (!zipPair || !f) return;
+    const ip = zipPair.prev.markers.findIndex(m => m.fabric === f), ic = zipPair.curr.markers.findIndex(m => m.fabric === f);
+    if (ip >= 0) zipSel.prev.m = ip; if (ic >= 0) zipSel.curr.m = ic;
+    applyZipPair();
+    if (ip < 0 || ic < 0) { const st = document.getElementById('parseStatus'); st.textContent = `Fabric ${f} is only in the ${ip < 0 ? 'Current' : 'Previous'} zip`; st.className = 'badge err'; }
+  });
+
+  document.getElementById('zipFiles').addEventListener('change', async function (e) {
+    const st = document.getElementById('parseStatus'), files = [...e.target.files];
+    if (!files.length) return;
+    if (typeof JSZip === 'undefined' || typeof XLSX === 'undefined') { st.textContent = 'Zip/Excel reader not loaded - check internet connection.'; st.className = 'badge err'; return; }
+    try {
+      for (const f of files) { const z = await readZip(f); zipPool = zipPool.filter(x => x.name !== z.name); zipPool.push(z); const ix = zipAll.findIndex(x => x.name === z.name); if (ix >= 0) zipAll[ix] = z; else zipAll.push(z); }
+      zipPool = zipPool.slice(-2); rvDefaults();
+      if (zipPool.length < 2) { st.textContent = `Loaded ${zipPool[0].name}. Now select the second zip.`; st.className = 'badge ok'; return; }
+      const [a, b] = zipPool; zipPair = a.time <= b.time ? { prev: a, curr: b } : { prev: b, curr: a };
+      autoSelect(); applyZipPair();
+    } catch (err) { st.textContent = 'Error reading zip: ' + err.message; st.className = 'badge err'; }
+    e.target.value = '';
+  });
+
+  /* =========================================================================
+     MARKER REVIEW : all markers of one zip (or two zips side by side) as info cards
+     ========================================================================= */
+  let zipAll = [], rvMode = 2, globalWaste = ''; const rvSel = { l: 0, r: 0 }, wastage = {}; let rvCards = [];
+  function parseMarkerReview(rows) {
+    const out = { sizes: [] }, T = c => String(c == null ? '' : c).trim();
+    const get = lab => { for (const r of rows) { const i = r.findIndex(c => T(c).toLowerCase() === lab.toLowerCase()); if (i >= 0) { const v = r.slice(i + 1).find(c => T(c) !== ''); if (v !== undefined) return T(v); } } return ''; };
+    Object.assign(out, { name: get('Marker Name'), width: get('Marker Width'), length: get('Marker Length'), plies: get('Plies'), layout: get('Layout'), material: get('Material'),
+      total: get('Total Pieces'), placed: get('Placed'), bundles: get('Complete Bundles'), shrink: get('Shrinkage'), sumArea: get('Sum.Area'), cutLength: get('Cut.Length') });
+    const h = rows.findIndex(r => r.some(c => T(c) === 'Size') && r.some(c => T(c) === 'Order'));
+    if (h >= 0) {
+      const iS = rows[h].findIndex(c => T(c) === 'Size'), iO = rows[h].findIndex(c => T(c) === 'Order'), iN = rows[h].findIndex(c => T(c) === 'Style Name');
+      for (let j = h + 1; j < rows.length; j++) {
+        const r = rows[j];
+        if (r.some(c => /^total:?$/i.test(T(c)))) { out.orderTotal = T(r[iO]); break; }
+        if (iN >= 0 && !out.style && T(r[iN])) out.style = T(r[iN]);
+        if (T(r[iS]) !== '') out.sizes.push({ size: T(r[iS]), order: T(r[iO]) });
+      }
+      if (!out.orderTotal) out.orderTotal = String(out.sizes.reduce((a, x) => a + (parseFloat(x.order) || 0), 0));
+    }
+    return out;
+  }
+  const num = v => { const n = +v; return Number.isFinite(n) ? String(+n.toFixed(4)) : String(v); };
+  function rvFigures(m, w) {            // net YY (yd/pc), + wastage (yd/pc), final YY (yd/doz)
+    const net = m.parsed.yieldPerBundle, f = 1 + (parseFloat(w) || 0) / 100;
+    return { net, wy: net * f, fy: net * 12 * f };
+  }
+  function mkCard(z, m, no, idx) {
+    const rv = m.rv || {}, p = m.parsed, k = z.name + '|' + m.name, w = wasteOf(z, m), f = rvFigures(m, w);
+    const sizes = rv.sizes || [];
+    return `<div class="mk-card" data-i="${idx}" data-net="${p.yieldPerBundle}">
+      <div class="mk-head"><span class="mk-no">Marker ${no}</span><span class="mk-name">${esc(rv.name || p.markerName || m.name)}</span><span class="mk-fab">${esc(m.fabric)}</span>
+        <span class="mk-actions"><button type="button" onclick="copyCardText(${idx})" title="Copy the information as text">Copy</button><button type="button" onclick="copyCardImage(${idx})" title="Copy this card as a picture">Copy image</button></span></div>
+      <div class="mk-body"><div class="mk-info">
+        <table class="mk-grid">
+          <tr><th>Marker Width</th><td>${esc(rv.width || p.cw + ' in')}</td><th>Plies</th><td>${esc(rv.plies)}</td><th>Total Pieces</th><td>${esc(rv.total)}</td>
+            <td class="fy" rowspan="4"><div class="fy-h">Final YY</div><div class="fy-w">Wastage <input type="text" inputmode="decimal" data-k="${esc(k)}" value="${esc(w)}" oninput="rvWaste(this)" placeholder="%">%</div><div class="fy-v"><b data-fy>${f.fy.toFixed(3)}</b> yd/doz</div></td></tr>
+          <tr><th>Marker Length</th><td>${esc(rv.length)}</td><th>Layout</th><td>${esc(rv.layout)}</td><th>Placed</th><td>${esc(rv.placed)}</td></tr>
+          <tr><th>Efficiency</th><td>${p.efficiency.toFixed(2)}%</td><th>Material</th><td>${esc(rv.material)}</td><th>Comp Bundles</th><td>${esc(rv.bundles)}</td></tr>
+          <tr><th>Net YY</th><td class="hl">${num(f.net)} yd/pc</td><th>Shrinkage</th><td>${esc(rv.shrink || p.shrinkage)}</td><th>With Wastage</th><td class="gr" data-wy>${num(f.wy)} yd/pc</td></tr>
+        </table>
+        <div class="mk-style"><span>Style Name</span><span>${esc(rv.style || '')}</span></div>
+        <table class="mk-sizes"><tr><th>Size</th>${sizes.map(x => `<th>${esc(x.size)}</th>`).join('')}<th class="tot">Total</th></tr>
+          <tr><th>Order</th>${sizes.map(x => `<td>${esc(x.order)}</td>`).join('')}<td class="tot">${esc(rv.orderTotal || '')}</td></tr></table>
+      </div>
+      <div class="mk-img">${m.img ? `<img src="${m.img}" alt="marker">` : '<span style="color:#94a3b8">No marker picture found in this file</span>'}</div></div></div>`;
+  }
+  const wasteOf = (z, m) => { const v = wastage[z.name + '|' + m.name]; return v == null ? globalWaste : v; };
+  function applyGlobalWaste() {          // one value for every marker of every loaded zip; each card can still be edited afterwards
+    const v = document.getElementById('rvGlobal').value.trim().replace('%', '');
+    if (v !== '' && !(parseFloat(v) >= 0)) { pasteStatus('Enter the wastage as a number, e.g. 3', false); return; }
+    globalWaste = v; zipAll.forEach(z => z.markers.forEach(m => { wastage[z.name + '|' + m.name] = v; }));
+    renderReview();
+    pasteStatus(v === '' ? 'Wastage cleared for all markers' : `Global wastage ${v}% set for all markers - edit any marker's box to customise`, true);
+  }
+  function rvWaste(el) {
+    wastage[el.dataset.k] = el.value;
+    const card = el.closest('.mk-card'), net = parseFloat(card.dataset.net), f = 1 + (parseFloat(el.value) || 0) / 100;
+    card.querySelector('[data-fy]').textContent = (net * 12 * f).toFixed(3);
+    card.querySelector('[data-wy]').textContent = num(net * f) + ' yd/pc';
+  }
+  function cardTextOf(c) {
+    const rv = c.m.rv || {}, p = c.m.parsed, w = wasteOf(c.z, c.m), f = rvFigures(c.m, w), sizes = rv.sizes || [];
+    return [`Marker ${c.no}\t${rv.name || p.markerName || c.m.name}`, `Zip\t${c.z.name}`, `Marker Width\t${rv.width || p.cw + ' in'}`, `Marker Length\t${rv.length}`, `Efficiency\t${p.efficiency.toFixed(2)}%`, `Net YY\t${num(f.net)} yd/pc`,
+      `Plies\t${rv.plies}`, `Layout\t${rv.layout}`, `Material\t${rv.material}`, `Shrinkage\t${rv.shrink || p.shrinkage}`, `Total Pieces\t${rv.total}`, `Placed\t${rv.placed}`, `Comp Bundles\t${rv.bundles}`,
+      `Wastage %\t${w}`, `With Wastage\t${num(f.wy)} yd/pc`, `Final YY\t${f.fy.toFixed(3)} yd/doz`, `Style Name\t${rv.style || ''}`,
+      `Size\t${sizes.map(x => x.size).join('\t')}\tTotal`, `Order\t${sizes.map(x => x.order).join('\t')}\t${rv.orderTotal || ''}`].join('\n');
+  }
+  function copyCardText(i) { copyText(cardTextOf(rvCards[i])); pasteStatus(`Marker ${rvCards[i].no} information copied`, true); }
+  function copyReview() { if (!rvCards.length) return; copyText(rvCards.map(cardTextOf).join('\n\n')); pasteStatus(`${rvCards.length} marker(s) copied`, true); }
+  async function copyCardImage(i) {
+    const el = document.querySelector(`.mk-card[data-i="${i}"]`);
+    try {
+      const canvas = await html2canvas(el, {
+        scale: 2, backgroundColor: '#ffffff', useCORS: true, ignoreElements: n => n.classList && n.classList.contains('mk-actions'),
+        onclone: doc => {          // collapsed borders are painted twice by html2canvas -> draw every line once (1px)
+          const st = doc.createElement('style');
+          st.textContent = '.mk-grid,.mk-sizes{border-collapse:separate!important;border-spacing:0!important;border-top:1px solid #b8c8dc;border-left:1px solid #b8c8dc}' +
+            '.mk-grid th,.mk-grid td,.mk-sizes th,.mk-sizes td{border:0!important;border-right:1px solid #b8c8dc!important;border-bottom:1px solid #b8c8dc!important}';
+          doc.head.appendChild(st);
+        } });
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      pasteStatus(`Marker ${rvCards[i].no} copied as a picture`, true);
+    } catch (e) { pasteStatus('Picture copy was blocked by the browser - use Copy (text) or a screenshot', false); }
+  }
+
+  function refreshReviewSelects() {
+    const opts = zipAll.length ? zipAll.map((z, i) => `<option value="${i}">${esc(z.name)}</option>`).join('') : '<option value="">(no zip loaded)</option>';
+    const L = document.getElementById('rvZipL'), R = document.getElementById('rvZipR');
+    L.innerHTML = opts; R.innerHTML = opts; L.value = rvSel.l; R.value = rvSel.r;
+    document.getElementById('rvRWrap').style.display = rvMode === 2 ? '' : 'none';
+    document.querySelectorAll('#rvSeg button').forEach(b => b.classList.toggle('on', +b.dataset.n === rvMode));
+  }
+  function rvDefaults() {               // older zip left, newer zip right
+    const pool = [...zipPool].sort((a, b) => a.time - b.time), ix = z => Math.max(0, zipAll.indexOf(z));
+    rvSel.l = pool.length ? ix(pool[0]) : 0; rvSel.r = pool.length > 1 ? ix(pool[1]) : rvSel.l;
+    if (zipAll.length < 2) rvMode = 1; else if (zipAll.length >= 2 && pool.length > 1) rvMode = 2;
+    refreshReviewSelects(); if (document.body.classList.contains('view-review')) renderReview();
+  }
+  function setRvMode(n) { rvMode = n; refreshReviewSelects(); renderReview(); }
+  function renderReview() {
+    const body = document.getElementById('reviewBody'); rvCards = [];
+    if (!zipAll.length) { body.className = 'rv-grid single'; body.innerHTML = '<div class="rv-empty">Load one or two zip files (ZIP COMPARE box) to review their markers here.</div>'; return; }
+    const cols = (rvMode === 1 ? [zipAll[rvSel.l]] : [zipAll[rvSel.l], zipAll[rvSel.r]]).filter(Boolean);
+    body.className = 'rv-grid ' + (cols.length === 2 ? 'dual' : 'single');
+    body.innerHTML = cols.map(z => {
+      const ms = [...z.markers].sort((a, b) => (/^SHELL/.test(b.fabric) ? 1 : 0) - (/^SHELL/.test(a.fabric) ? 1 : 0) || a.fabric.localeCompare(b.fabric));   // SHELL first, then A-Z: same fabrics line up across zips
+      const cards = ms.map((m, n) => { rvCards.push({ z, m, no: n + 1 }); return mkCard(z, m, n + 1, rvCards.length - 1); }).join('') || '<div class="rv-empty">No mini marker found in this zip</div>';
+      const age = cols.length === 2 && cols[0].time !== cols[1].time ? ` <em>(${z.time < Math.max(cols[0].time, cols[1].time) ? 'older' : 'newer'})</em>` : '';
+      return `<div class="rv-col"><div class="rv-zip">${esc(z.name)}${age} &middot; ${ms.length} marker(s)</div>${cards}</div>`;
+    }).join('');
+  }
+  function setView(v) {
+    const rev = v === 'rev';
+    document.body.classList.toggle('view-review', rev);
+    document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    document.getElementById('reviewBox').style.display = rev ? '' : 'none';
+    const bar = document.querySelector('.control-bar');
+    if (rev) { if (!bar.classList.contains('collapsed')) { toggleLoad(true); rvAutoCollapsed = true; } refreshReviewSelects(); renderReview(); }
+    else if (rvAutoCollapsed) { toggleLoad(false); rvAutoCollapsed = false; }       // give the load panel back
+  }
+  let rvAutoCollapsed = false;
+  function toggleFullscreen() {
+    const d = document, el = d.documentElement;
+    if (d.fullscreenElement) d.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  }
+  document.addEventListener('fullscreenchange', () => { document.getElementById('fsBtn').innerHTML = document.fullscreenElement ? '&#9974; Exit full screen' : '&#9974; Full screen'; });
+
+  /* ---- hide / show the Load-data panel ---- */
+  function toggleLoad(force) {
+    const bar = document.querySelector('.control-bar');
+    const hide = typeof force === 'boolean' ? force : !bar.classList.contains('collapsed');
+    bar.classList.toggle('collapsed', hide);
+    document.getElementById('loadToggle').innerHTML = hide ? '&#9660; Show load panel' : '&#9650; Hide load panel';
+  }
+  document.querySelector('.control-bar').addEventListener('dblclick', e => {
+    if (e.target.closest('input,button,select,textarea,label,a,.zip-sel,.badge,option')) return;   // only blank areas
+    toggleLoad();
+  });
+
+  // Wire up file listeners
+  handleSpecUpload(document.getElementById('prevSpecFile'), 'prev', 'cardPrevSpec');
+  handleSpecUpload(document.getElementById('currSpecFile'), 'curr', 'cardCurrSpec');
+  handleMarkerFileUpload(document.getElementById('prevMarkerFile'), 'prev', 'cardPrevMarker');
+  handleMarkerFileUpload(document.getElementById('currMarkerFile'), 'curr', 'cardCurrMarker');
+
+  // Initialize
+  setTodayDate();
+  renderPomRows();
+  document.getElementById("parseStatus").textContent = "Ready — upload Previous & Current mini markers";
+  document.getElementById("parseStatus").className = "badge";
+</script>
+</body>
+</html>

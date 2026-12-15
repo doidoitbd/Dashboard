@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marker ID Batch Processor &amp; .TUM Template Cloner</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success: #15803d;
+      --success-hover: #166534;
+      --tum: #7c3aed;
+      --tum-hover: #6d28d9;
+      --same: #0f766e;
+      --same-hover: #115e59;
+      --border: #d1d5db;
+      --text: #111827;
+      --muted: #6b7280;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p.sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .dropzone {
+      border: 2px dashed #93c5fd;
+      background: #eff6ff;
+      border-radius: 10px;
+      padding: 22px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .dropzone.tum-zone { border-color: #c4b5fd; background: #f5f3ff; }
+    .dropzone:hover, .dropzone.dragover { background: #dbeafe; border-color: var(--primary); }
+    .dropzone.tum-zone:hover, .dropzone.tum-zone.dragover { background: #ede9fe; border-color: var(--tum); }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 18px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 210px; }
+    label { font-size: 13px; font-weight: 600; color: #374151; }
+    select, input[type="checkbox"], input[type="text"] { font-size: 14px; }
+    select, input[type="text"] { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+    .check-row { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; font-size: 14px; }
+    button {
+      border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+    .btn-tum { background: var(--tum); color: #fff; }
+    .btn-tum:hover:not(:disabled) { background: var(--tum-hover); }
+    .btn-same { background: var(--same); color: #fff; }
+    .btn-same:hover:not(:disabled) { background: var(--same-hover); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .pill { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 500; }
+    .table-wrap { overflow-x: auto; max-height: 420px; border: 1px solid var(--border); border-radius: 8px; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; white-space: nowrap; }
+    th { background: #f9fafb; position: sticky; top: 0; z-index: 1; font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .status { margin-top: 12px; font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Marker ID Excel Processor &amp; .TUM Template Cloner</h1>
+      <p class="sub">Upload Excel, include the Style name from your <span class="mono">.tum</span> filename (e.g. <span class="mono">293481</span> &rarr; <span class="mono">F12152026-1_293481_Int-w59-L5W5-OGOW.tum</span>), and save to your chosen folder or the same folder as the template.</p>
+
+      <div class="grid-2">
+        <div id="dropzone" class="dropzone">
+          <strong>1. Upload Excel File</strong><br />
+          <span style="font-size:13px;color:var(--muted);">Click or drag &amp; drop (.xlsx, .xls, .csv)</span>
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden />
+        </div>
+
+        <div id="tumDropzone" class="dropzone tum-zone">
+          <strong>2. Upload Template .TUM File (Optional)</strong><br />
+          <span id="tumTemplateLabel" style="font-size:13px;color:var(--muted);">Or place a .tum file in the target folder &amp; save in same location</span>
+          <input id="tumFileInput" type="file" accept=".tum,*" hidden />
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <label for="sheetSelect">Worksheet</label>
+          <select id="sheetSelect" disabled></select>
+        </div>
+        <div class="field">
+          <label for="styleNameInput">Style Name (from .TUM file)</label>
+          <input id="styleNameInput" type="text" placeholder="e.g. 293481" />
+        </div>
+        <div class="check-row">
+          <input id="keepExisting" type="checkbox" checked />
+          <label for="keepExisting" style="font-weight:500;margin:0;">Keep existing non-empty Column K examples</label>
+        </div>
+        <button id="processBtn" class="btn-primary" disabled>Process All Rows</button>
+        <button id="downloadBtn" class="btn-success" disabled>Download Updated Excel</button>
+        <button id="sameFolderTumBtn" class="btn-same" disabled>Save .TUM in Same Location</button>
+        <button id="tumBtn" class="btn-tum" disabled>Select Folder &amp; Copy .TUM Files</button>
+      </div>
+
+      <div id="stats" class="stats"></div>
+      <div id="status" class="status">No Excel file loaded yet.</div>
+    </div>
+
+    <div class="card" id="previewCard" style="display:none;">
+      <h2 style="margin:0 0 4px;font-size:17px;">Preview (First 60 Rows)</h2>
+      <div class="table-wrap">
+        <table id="previewTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let workbook = null;
+    let processedRows = [];
+    let originalFileName = "completed_marker_ids.xlsx";
+    let templateTumBytes = null;
+    let templateTumName = "";
+    let templateDirHandle = null;
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const tumDropzone = document.getElementById("tumDropzone");
+    const tumFileInput = document.getElementById("tumFileInput");
+    const tumTemplateLabel = document.getElementById("tumTemplateLabel");
+    const styleNameInput = document.getElementById("styleNameInput");
+    const sheetSelect = document.getElementById("sheetSelect");
+    const keepExisting = document.getElementById("keepExisting");
+    const processBtn = document.getElementById("processBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const sameFolderTumBtn = document.getElementById("sameFolderTumBtn");
+    const tumBtn = document.getElementById("tumBtn");
+    const statsEl = document.getElementById("stats");
+    const statusEl = document.getElementById("status");
+    const previewCard = document.getElementById("previewCard");
+    const previewTable = document.getElementById("previewTable");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleExcelFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files.length) handleExcelFile(e.target.files[0]);
+    });
+
+    tumDropzone.addEventListener("click", () => tumFileInput.click());
+    tumDropzone.addEventListener("dragover", (e) => { e.preventDefault(); tumDropzone.classList.add("dragover"); });
+    tumDropzone.addEventListener("dragleave", () => tumDropzone.classList.remove("dragover"));
+    tumDropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      tumDropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleTumTemplate(e.dataTransfer.files[0]);
+    });
+    tumFileInput.addEventListener("change", (e) => {
+      if (e.target.files.length) handleTumTemplate(e.target.files[0]);
+    });
+
+    function extractStyleFromTumName(filename) {
+      return String(filename ?? "")
+        .replace(/\.tum$/i, "")
+        .trim();
+    }
+
+    function applyTemplateMetadata(fileName, bytes, dirHandle = null) {
+      templateTumBytes = bytes;
+      templateTumName = fileName;
+      if (dirHandle) templateDirHandle = dirHandle;
+      const detectedStyle = extractStyleFromTumName(fileName);
+      if (detectedStyle && !styleNameInput.value.trim()) {
+        styleNameInput.value = detectedStyle;
+      } else if (detectedStyle) {
+        styleNameInput.value = detectedStyle;
+      }
+      const locText = templateDirHandle ? ` in folder "${templateDirHandle.name}"` : "";
+      tumTemplateLabel.textContent = `Template: ${fileName} (Style: ${styleNameInput.value || "none"})${locText}`;
+    }
+
+    function handleTumTemplate(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const bytes = new Uint8Array(e.target.result);
+        applyTemplateMetadata(file.name, bytes, templateDirHandle);
+        statusEl.textContent = `Loaded .TUM template "${file.name}" with Style "${styleNameInput.value}".`;
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function handleExcelFile(file) {
+      originalFileName = file.name.replace(/\.[^.]+$/, "") + "_Completed.xlsx";
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const data = new Uint8Array(e.target.result);
+        workbook = XLSX.read(data, { type: "array" });
+        processedRows = [];
+        sheetSelect.innerHTML = "";
+        workbook.SheetNames.forEach((name, idx) => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          if (name.toLowerCase().includes("marker") || idx === 0) opt.selected = true;
+          sheetSelect.appendChild(opt);
+        });
+        sheetSelect.disabled = false;
+        processBtn.disabled = false;
+        downloadBtn.disabled = true;
+        sameFolderTumBtn.disabled = true;
+        tumBtn.disabled = true;
+        statusEl.textContent = `Loaded "${file.name}" (${workbook.SheetNames.length} sheet(s)). Click "Process All Rows".`;
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function classifyItem(fab, desc, plc, cw) {
+      const fabS = String(fab ?? "").trim();
+      const descS = String(desc ?? "").trim();
+      const plcS = String(plc ?? "").trim();
+      const combined = `${fabS} ${descS} ${plcS}`.toLowerCase();
+      const fabL = fabS.toLowerCase();
+      const widthVal = typeof cw === "number" ? cw : parseFloat(String(cw ?? "").replace(/[^0-9.-]/g, ""));
+      const hasWidth = !Number.isNaN(widthVal);
+
+      const trimRules = [
+        [/\belastic|\belastric|\belasitc/, "Elastic"],
+        [/\bdrawcord|\bdrawstring/, "Drawcord"],
+        [/\bspindle/, "Spindle"],
+        [/\bmobilon|\bmoblin|\bmobiline|\bmabillon/, "Mobilon"],
+        [/\btape|\btpe\b/, "Tape"],
+        [/\bvelcro/, "Velcro"],
+        [/\bzipper/, "Zipper"],
+        [/\bbungee|\bcord\b/, "Cord"],
+        [/\bloop\b/, "Loop"],
+        [/\blace\b/, "Lace"]
+      ];
+
+      if ((hasWidth && widthVal > 0 && widthVal < 10) || trimRules.some(([re]) => re.test(fabL))) {
+        for (const [re, label] of trimRules) {
+          if (re.test(combined)) return { isTrim: true, label };
+        }
+        return { isTrim: true, label: "Trim" };
+      }
+
+      if (/tricot|tricort|tricode|triicot/.test(combined)) return { isTrim: false, label: "Tricot" };
+      if (/interlin|interli|inerlining|ep025|ep030|ett0|exp1|exp0|as001|9510|9520|9430|9220|9330|9550|ts88|t88e/.test(combined)) {
+        return { isTrim: false, label: "Int" };
+      }
+      if (/pocket|poketing|sleek|pock\b/.test(combined)) return { isTrim: false, label: "Pktng" };
+      if (/lining|linin|liinng|taffeta|mesh|sherpa|inside short|liner/.test(combined)) return { isTrim: false, label: "Lining" };
+      if (/\brib\b/.test(fabL)) return { isTrim: false, label: "Rib" };
+      if (/binding|piping/.test(fabL)) return { isTrim: false, label: "Binding" };
+      if (/trim fab|trim fabric/.test(fabL)) return { isTrim: false, label: "TrimFab" };
+
+      return { isTrim: false, label: "Shell" };
+    }
+
+    function parseShrinkage(shk) {
+      const matches = String(shk ?? "").match(/\d+(?:\.\d+)?/g);
+      if (matches && matches.length >= 2) return `L${matches[0]}W${matches[1]}`;
+      if (matches && matches.length === 1) return `L${matches[0]}W${matches[0]}`;
+      return "L0W0";
+    }
+
+    function parseMarkerType(mtype) {
+      const m = String(mtype ?? "").trim().toLowerCase();
+      const map = {
+        "one garments one way": "OGOW",
+        "all garments one way": "AGOW",
+        "plaid matching": "P-Match",
+        "stripe matching": "S-Match",
+        "plaid non matching": "PNM",
+        "stripe non matching": "SNM",
+        "solid": "Solid",
+        "selvage maintained marker": "SMM"
+      };
+      return map[m] || "OGOW";
+    }
+
+    function parseRepeat(rep, mtype) {
+      const mtypeL = String(mtype ?? "").trim().toLowerCase();
+      if (mtypeL === "one garments one way" || mtypeL === "all garments one way") {
+        return "";
+      }
+
+      const r = String(rep ?? "").trim();
+      const rl = r.toLowerCase();
+      if (!r || ["0", "na", "n/a", "none", "n", "as remark"].includes(rl)) return "";
+      if (/\bsolid\b|\bsoild\b/.test(rl)) return "";
+      if (/\baop\b/.test(rl)) return "-AOP";
+
+      const nonRepeatWords = /\b(pocketing|pocket|inner|wb|waistband|instead|self|garment|body|sleeve|leg|panel|remark|note|cut|sew|stitch)\b/i;
+      if (nonRepeatWords.test(r) || (r.length > 28 && !/plaid\s*repeat|one\s*way\s*print/i.test(rl))) {
+        return "";
+      }
+
+      if (/one\s*way\s*print|\bwop\b/i.test(rl)) {
+        const dims = r.match(/\d+(?:\.\d+)?(?:\s*\([A-Za-z]+\))?/g);
+        if (dims && dims.length >= 2) {
+          const d1 = dims[0].replace(/\s+/g, "");
+          const d2 = dims[1].replace(/\s+/g, "");
+          const unit = /\b(cm|mm)\b/i.test(rl) ? rl.match(/\b(cm|mm)\b/i)[1].toLowerCase() : "in";
+          return `-RpWOP ${d1} X ${d2}${unit}`;
+        }
+      }
+
+      let cleaned = r
+        .replace(/plaid\s*repeat\s*:?\s*/i, "")
+        .replace(/stripe\s*repeat\s*:?\s*/i, "")
+        .replace(/repeat\s*:?\s*/i, "")
+        .replace(/\(estimate\)/gi, "")
+        .replace(/\(approx\.?\)/gi, "")
+        .trim();
+
+      const pairMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*(?:"|in|inch|inches|cm|mm)?\s*(?:x|\*|by)\s*(\d+(?:\.\d+)?)\s*(?:"|in|inch|inches|cm|mm)?/i);
+      if (pairMatch) {
+        const v1 = pairMatch[1];
+        const v2 = pairMatch[2];
+        let unit = "in";
+        if (/\bcm\b/i.test(cleaned)) unit = "cm";
+        else if (/\bmm\b/i.test(cleaned)) unit = "mm";
+        return `-Rp${v1} x ${v2}${unit}`;
+      }
+
+      const singleMatch = cleaned.match(/^(\d+(?:\.\d+)?)\s*(cm|mm|in|")$/i);
+      if (singleMatch) {
+        const unit = singleMatch[2] === '"' ? "in" : singleMatch[2].toLowerCase();
+        return `-Rp${singleMatch[1]}${unit}`;
+      }
+
+      if (cleaned.length <= 16 && !/[().:;!?]/.test(cleaned)) {
+        const cleanTag = cleaned.replace(/[^A-Za-z0-9]+/g, "");
+        return cleanTag ? `-${cleanTag}` : "";
+      }
+
+      return "";
+    }
+
+    function formatIdWithStyle(reqId, restPart, styleName) {
+      const cleanStyle = String(styleName ?? "").trim().replace(/[\\/:*?"<>|]/g, "_");
+      return cleanStyle ? `${reqId}_${cleanStyle}_${restPart}` : `${reqId}_${restPart}`;
+    }
+
+    function buildMarkerId(rowVals, styleName) {
+      const reqId = String(rowVals[0] ?? "").trim();
+      const fab = rowVals[2];
+      const desc = rowVals[3];
+      const plc = rowVals[4];
+      const mtype = rowVals[5];
+      const cw = rowVals[6];
+      const shk = rowVals[7];
+      const rep = rowVals[8];
+
+      if (!reqId && !fab && !desc) return "";
+
+      const { isTrim, label } = classifyItem(fab, desc, plc, cw);
+      if (isTrim) {
+        return formatIdWithStyle(reqId, label, styleName);
+      }
+
+      const cwStr = typeof cw === "number" ? String(cw) : String(cw ?? "").trim();
+      const shkStr = parseShrinkage(shk);
+      const mCode = parseMarkerType(mtype);
+      const repStr = parseRepeat(rep, mtype);
+      const bodyPart = `${label}-w${cwStr}-${shkStr}-${mCode}${repStr}`;
+      return formatIdWithStyle(reqId, bodyPart, styleName);
+    }
+
+    processBtn.addEventListener("click", () => {
+      if (!workbook) return;
+      const sName = sheetSelect.value;
+      const ws = workbook.Sheets[sName];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      const styleVal = styleNameInput.value.trim();
+
+      let totalDataRows = 0;
+      let generatedCount = 0;
+      let preservedCount = 0;
+      const categoryCounts = {};
+
+      for (let r = 1; r < rows.length; r++) {
+        const row = rows[r];
+        const hasAnyContent = row.some((v) => String(v ?? "").trim() !== "");
+        if (!hasAnyContent) continue;
+        totalDataRows++;
+
+        const existingK = String(row[10] ?? "").trim();
+        if (keepExisting.checked && existingK) {
+          preservedCount++;
+          continue;
+        }
+
+        const generated = buildMarkerId(row, styleVal);
+        if (generated) {
+          row[10] = generated;
+          generatedCount++;
+          const { label } = classifyItem(row[2], row[3], row[4], row[6]);
+          categoryCounts[label] = (categoryCounts[label] || 0) + 1;
+        }
+      }
+
+      if (rows.length > 0 && !String(rows[0][10] ?? "").trim()) {
+        rows[0][10] = "MarkerID";
+      }
+
+      processedRows = rows;
+      workbook.Sheets[sName] = XLSX.utils.aoa_to_sheet(rows);
+      downloadBtn.disabled = false;
+      sameFolderTumBtn.disabled = false;
+      tumBtn.disabled = false;
+
+      statsEl.innerHTML = "";
+      const pills = [
+        `Rows Processed: ${totalDataRows}`,
+        `Generated in Col K: ${generatedCount}`,
+        `Kept Existing: ${preservedCount}`,
+        ...(styleVal ? [`Style: ${styleVal}`] : []),
+        ...Object.entries(categoryCounts).map(([k, v]) => `${k}: ${v}`)
+      ];
+      pills.forEach((txt) => {
+        const span = document.createElement("span");
+        span.className = "pill";
+        span.textContent = txt;
+        statsEl.appendChild(span);
+      });
+
+      statusEl.textContent = `Completed processing sheet "${sName}". Use "Save .TUM in Same Location" or "Select Folder & Copy .TUM Files".`;
+      renderPreview(rows);
+    });
+
+    function sanitizeTumFileName(markerId) {
+      const clean = String(markerId ?? "")
+        .trim()
+        .replace(/[\\/:*?"<>|]/g, "_")
+        .replace(/\s+/g, " ");
+      if (!clean) return "";
+      return clean.toLowerCase().endsWith(".tum") ? clean : `${clean}.tum`;
+    }
+
+    async function findTemplateInDirectory(dirHandle) {
+      for await (const [name, handle] of dirHandle.entries()) {
+        if (handle.kind === "file" && name.toLowerCase().endsWith(".tum")) {
+          const file = await handle.getFile();
+          const buf = new Uint8Array(await file.arrayBuffer());
+          return { name, bytes: buf };
+        }
+      }
+      return null;
+    }
+
+    function collectUniqueMarkerIds() {
+      const markerIds = [];
+      const seen = new Set();
+      for (let r = 1; r < processedRows.length; r++) {
+        const val = String(processedRows[r][10] ?? "").trim();
+        if (val && !seen.has(val)) {
+          seen.add(val);
+          markerIds.push(val);
+        }
+      }
+      return markerIds;
+    }
+
+    async function writeTumFilesToDirectory(dirHandle, sourceBytes, markerIds) {
+      let copied = 0;
+      for (const id of markerIds) {
+        const targetName = sanitizeTumFileName(id);
+        if (!targetName) continue;
+        const fileHandle = await dirHandle.getFileHandle(targetName, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(sourceBytes);
+        await writable.close();
+        copied++;
+      }
+      return copied;
+    }
+
+    sameFolderTumBtn.addEventListener("click", async () => {
+      const markerIds = collectUniqueMarkerIds();
+      if (!markerIds.length) {
+        statusEl.textContent = "No MarkerID values found in Column K.";
+        return;
+      }
+
+      if (typeof window.showDirectoryPicker !== "function") {
+        statusEl.textContent = "Direct folder writing requires Chrome or Edge over localhost/HTTPS.";
+        return;
+      }
+
+      try {
+        if (!templateDirHandle) {
+          templateDirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+        }
+
+        if (!templateTumBytes) {
+          const found = await findTemplateInDirectory(templateDirHandle);
+          if (found) {
+            applyTemplateMetadata(found.name, found.bytes, templateDirHandle);
+          } else {
+            statusEl.textContent = `No .tum template found in "${templateDirHandle.name}". Upload a .tum template first or place a .tum file in that folder.`;
+            return;
+          }
+        }
+
+        const copied = await writeTumFilesToDirectory(templateDirHandle, templateTumBytes, markerIds);
+        statusEl.textContent = `Saved ${copied} .tum file(s) in the same folder ("${templateDirHandle.name}") using template "${templateTumName}".`;
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          statusEl.textContent = "Folder selection cancelled.";
+          return;
+        }
+        statusEl.textContent = `Error saving in same folder: ${err.message}`;
+      }
+    });
+
+    tumBtn.addEventListener("click", async () => {
+      const markerIds = collectUniqueMarkerIds();
+      if (!markerIds.length) {
+        statusEl.textContent = "No MarkerID values found in Column K.";
+        return;
+      }
+
+      if (typeof window.showDirectoryPicker === "function") {
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+          let sourceBytes = templateTumBytes;
+          let sourceName = templateTumName;
+
+          if (!sourceBytes) {
+            const found = await findTemplateInDirectory(dirHandle);
+            if (found) {
+              sourceBytes = found.bytes;
+              sourceName = found.name;
+              applyTemplateMetadata(found.name, found.bytes, dirHandle);
+            } else {
+              statusEl.textContent = "No .tum template uploaded and no existing .tum file found in that folder.";
+              return;
+            }
+          } else {
+            templateDirHandle = dirHandle;
+            tumTemplateLabel.textContent = `Template: ${sourceName} (Style: ${styleNameInput.value || "none"}) in folder "${dirHandle.name}"`;
+          }
+
+          const copied = await writeTumFilesToDirectory(dirHandle, sourceBytes, markerIds);
+          statusEl.textContent = `Copied template "${sourceName}" into "${dirHandle.name}" as ${copied} renamed .tum file(s).`;
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            statusEl.textContent = "Folder selection cancelled.";
+            return;
+          }
+          statusEl.textContent = `Folder access error (${err.message}).`;
+          return;
+        }
+      }
+
+      if (!templateTumBytes) {
+        statusEl.textContent = "Please upload a .tum template file first (Step 2).";
+        return;
+      }
+
+      let downloaded = 0;
+      for (const id of markerIds) {
+        const targetName = sanitizeTumFileName(id);
+        if (!targetName) continue;
+        const blob = new Blob([templateTumBytes], { type: "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = targetName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        downloaded++;
+        await new Promise((res) => setTimeout(res, 25));
+      }
+      statusEl.textContent = `Copied template "${templateTumName}" into ${downloaded} downloaded .tum file(s).`;
+    });
+
+    function renderPreview(rows) {
+      previewCard.style.display = "block";
+      const colsToShow = [0, 2, 4, 5, 6, 7, 8, 10];
+      const maxRows = Math.min(rows.length, 61);
+      let html = "<thead><tr>";
+      for (let r = 0; r < maxRows; r++) {
+        if (r === 0) {
+          colsToShow.forEach((c) => {
+            html += `<th>${escapeHtml(rows[0][c] || `Col ${XLSX.utils.encode_col(c)}`)}</th>`;
+          });
+          html += "</tr></thead><tbody>";
+        } else {
+          html += "<tr>";
+          colsToShow.forEach((c) => {
+            const val = rows[r][c] ?? "";
+            const cls = c === 10 ? ' class="mono"' : "";
+            html += `<td${cls}>${escapeHtml(val)}</td>`;
+          });
+          html += "</tr>";
+        }
+      }
+      html += "</tbody>";
+      previewTable.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    downloadBtn.addEventListener("click", () => {
+      if (!workbook) return;
+      XLSX.writeFile(workbook, originalFileName);
+    });
+  </script>
+</body>
+</html>
