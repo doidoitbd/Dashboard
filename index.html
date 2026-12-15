@@ -247,6 +247,8 @@
       <button class="tab-btn" data-target="plm-converter">📄 PLM / Centric Converter</button>
       <button class="tab-btn" data-target="ratio-yy">⚡ Ratio &amp; YY Analyzer</button>
       <button class="tab-btn" data-target="cbd-overview">📋 CBD Overview</button>
+      <button class="tab-btn" data-target="snaed">🔎 Smart Naming &amp; Error Detection</button>
+      <button class="tab-btn" data-target="qyac">📈 Quick YY Analyzer &amp; Comparison</button>
     </nav>
 
     <div class="nav-actions">
@@ -347,6 +349,38 @@
             <a class="btn-newtab" href="CBD%20Overview.html" target="_blank" title="Open in New Tab">New Tab ↗</a>
           </div>
         </article>
+
+        <!-- App 6 -->
+        <article class="app-card">
+          <div>
+            <div class="card-top">
+              <div class="card-icon">🔎</div>
+              <span class="tag">Naming &amp; QA</span>
+            </div>
+            <h2>Smart Naming &amp; Error Detection</h2>
+            <p>Validate naming conventions, standardize file/piece labels, and catch formatting or data errors before downstream processing.</p>
+          </div>
+          <div class="card-btns">
+            <button class="btn-launch" onclick="openApp('snaed')">Open in Workspace</button>
+            <a class="btn-newtab" href="SNAED.html" target="_blank" title="Open in New Tab">New Tab ↗</a>
+          </div>
+        </article>
+
+        <!-- App 7 -->
+        <article class="app-card">
+          <div>
+            <div class="card-top">
+              <div class="card-icon">📈</div>
+              <span class="tag">YY Comparison</span>
+            </div>
+            <h2>Quick YY Analyzer &amp; Comparison</h2>
+            <p>Rapidly evaluate yardage consumption (YY) figures and compare values side by side for fast pre-production checks.</p>
+          </div>
+          <div class="card-btns">
+            <button class="btn-launch" onclick="openApp('qyac')">Open in Workspace</button>
+            <a class="btn-newtab" href="QYAC.html" target="_blank" title="Open in New Tab">New Tab ↗</a>
+          </div>
+        </article>
       </div>
     </div>
 
@@ -369,6 +403,8 @@
   <iframe id="frame-plm-converter" class="workspace-frame" data-src="CYY%20PLM%20CEN%20Spec%20Converter%20V2.html" title="PLM & Centric Spec Converter"></iframe>
   <iframe id="frame-ratio-yy" class="workspace-frame" data-src="Ratio_YY_Analysis.html" title="Ratio & YY Analyzer + Merchant Ratio Compiler"></iframe>
   <iframe id="frame-cbd-overview" class="workspace-frame" data-src="CBD%20Overview.html" title="CBD Overview"></iframe>
+  <iframe id="frame-snaed" class="workspace-frame" data-src="SNAED.html" title="Smart Naming & Error Detection"></iframe>
+  <iframe id="frame-qyac" class="workspace-frame" data-src="QYAC.html" title="Quick YY Analyzer & Comparison"></iframe>
 
   <!-- SLIM FOOTER BAR WHEN INSIDE AN APP -->
   <div class="workspace-footer" id="workspaceFooter">
@@ -382,7 +418,9 @@
       'digivision':   { file: 'Epic%20DigiVision%20V3Z7.html', label: 'Open Standalone ↗' },
       'plm-converter':{ file: 'CYY%20PLM%20CEN%20Spec%20Converter%20V2.html', label: 'Open Standalone ↗' },
       'ratio-yy':     { file: 'Ratio_YY_Analysis.html', label: 'Open Standalone ↗' },
-      'cbd-overview': { file: 'CBD%20Overview.html', label: 'Open Standalone ↗' }
+      'cbd-overview': { file: 'CBD%20Overview.html', label: 'Open Standalone ↗' },
+      'snaed':        { file: 'SNAED.html', label: 'Open Standalone ↗' },
+      'qyac':         { file: 'QYAC.html', label: 'Open Standalone ↗' }
     };
 
     const homeView = document.getElementById('homeView');
@@ -425,7 +463,7 @@
       btn.addEventListener('click', () => openApp(btn.dataset.target));
     });
 
-    // Support direct hash links (e.g. #ratio-yy or #cbd-overview)
+    // Support direct hash links (e.g. #snaed or #qyac)
     window.addEventListener('load', () => {
       const hash = location.hash.replace('#', '');
       if (APPS[hash]) openApp(hash);
@@ -433,3 +471,11 @@
   </script>
 </body>
 </html>
+```[cite: 4]
+
+### What Was Added
+* **Navigation Tabs:** Added buttons for `snaed` (**Smart Naming & Error Detection**) and `qyac` (**Quick YY Analyzer & Comparison**).
+* **Launcher Cards:** Added matching cards in `.cards-grid` with **Open in Workspace** and **New Tab ↗** links pointing to `SNAED.html` and `QYAC.html`.
+* **Workspace Frames & Script:** Registered both files in `APPS` and added lazy-loaded `<iframe id="frame-snaed">` and `<iframe id="frame-qyac">` elements (supporting `#snaed` and `#qyac` URL hashes as well).
+
+Make sure `SNAED.html` and `QYAC.html` are uploaded with exact uppercase filenames to the root of your repository so the links resolve cleanly on GitHub Pages.
