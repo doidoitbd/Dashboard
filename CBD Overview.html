@@ -180,6 +180,53 @@
       font-weight: 600;
     }
 
+    /* Collapsible Loaded Files Bar */
+    .loaded-files-bar {
+      margin-top: 6px;
+    }
+    .toggle-files-btn {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      border-radius: 5px;
+      padding: 3px 10px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    .toggle-files-btn:hover {
+      background: #dbeafe;
+    }
+    .file-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+    .file-chip {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .file-chip button {
+      background: none; border: none; color: #1e3a8a; cursor: pointer; font-weight: bold; padding: 0 2px; font-size: 0.85rem;
+    }
+
     /* Compact KPI Strip */
     .kpi-grid {
       display: grid;
@@ -316,22 +363,6 @@
       font-size: 0.74rem;
     }
     .hidden { display: none !important; }
-    .file-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .file-chip {
-      background: var(--primary-light);
-      color: var(--primary);
-      border: 1px solid #bfdbfe;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .file-chip button {
-      background: none; border: none; color: #1e3a8a; cursor: pointer; font-weight: bold; padding: 0 2px; font-size: 0.85rem;
-    }
   </style>
 </head>
 <body>
@@ -413,7 +444,7 @@
   </div>
   <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
     <!-- 3-Way Toggle Switch: Basic | Simple | Extended -->
-    <div class="mode-switch" title="Toggle between Basic (Ultra-Clean Base Style), Simple (8-Column), and Extended (Full Details) views">
+    <div class="mode-switch" title="Toggle between Basic (Ultra-Clean Base Style), Simple (9-Column), and Extended (Full Details) views">
       <button class="mode-btn active" id="btnModeBasic" onclick="setViewMode('basic')">Basic</button>
       <button class="mode-btn" id="btnModeSimple" onclick="setViewMode('simple')">Simple</button>
       <button class="mode-btn" id="btnModeExtended" onclick="setViewMode('extended')">Extended</button>
@@ -436,7 +467,13 @@
         </div>
         <input type="file" id="fileInput" multiple accept=".xls,.xlsx,.csv,.zip" style="display:none" onchange="handleFiles(this.files)" />
       </div>
-      <div class="file-chips" id="loadedFilesList"></div>
+      <!-- Auto-hidden collapsible file list -->
+      <div id="loadedFilesWrapper" class="loaded-files-bar hidden">
+        <button type="button" id="btnToggleFiles" class="toggle-files-btn" onclick="toggleLoadedFilesList()">
+          📂 <span id="loadedFilesCountText">0 Loaded Files</span> <span id="loadedFilesArrow">▸ Click to view</span>
+        </button>
+        <div class="file-chips hidden" id="loadedFilesList"></div>
+      </div>
     </div>
 
     <div class="cloud-bar">
@@ -472,7 +509,7 @@
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Total Booking Yards</div>
-      <div class="kpi-val" id="kpiYds">0.00 yds</div>
+      <div class="kpi-val" id="kpiYds">0 yds</div>
       <div class="kpi-sub" id="kpiYdsSplit">Shell: 0 | Trims: 0</div>
     </div>
     <div class="kpi-card">
@@ -503,7 +540,7 @@
         <option value="SHELL">SHELL Only</option>
         <option value="TRIMS">TRIMS Only (Imported)</option>
       </select>
-      <input type="text" id="searchBox" placeholder="Search File, Style, Supplier, Fabrication..." onkeyup="renderAll()" style="min-width:230px;" />
+      <input type="text" id="searchBox" placeholder="Search File, Style, Style Desc, Supplier, Fabrication..." onkeyup="renderAll()" style="min-width:250px;" />
     </div>
   </div>
 
@@ -515,6 +552,7 @@
           <tr id="theadCompact">
             <th>File</th>
             <th id="thStyleLabel">Style (Base)</th>
+            <th>Style Desc</th>
             <th>Type</th>
             <th>Supplier</th>
             <th>Fabrication</th>
@@ -527,6 +565,7 @@
             <th>Buyer</th>
             <th>Style (Cropped)</th>
             <th>Raw Style Header</th>
+            <th>Style Desc</th>
             <th class="num">Order Qty (Pcs)</th>
             <th>Type</th>
             <th>Sys Ref</th>
@@ -560,6 +599,7 @@
             <th>Style Ref No</th>
             <th>Style (Cropped)</th>
             <th>Raw Style No</th>
+            <th>Style Desc</th>
             <th>Dlv. Date</th>
             <th class="num">Style Qty (Pcs)</th>
             <th>Type</th>
@@ -615,6 +655,7 @@ const BASIC_JP_ASIA_REGIONS = new Set(['JP', 'IN', 'TW', 'LK', 'CN', 'HK', 'KR',
 let loadedWorkbooks = [];
 let currentViewMode = 'basic';
 let currentExtendedTab = 'flatTable';
+let isLoadedFilesExpanded = false;
 
 window.addEventListener('DOMContentLoaded', () => {
   setupDragDrop();
@@ -628,6 +669,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
 function toggleAutoLoadCloud(enabled) {
   localStorage.setItem('cbd_autoload_github', enabled ? 'true' : 'false');
+}
+
+function toggleLoadedFilesList(forceState) {
+  isLoadedFilesExpanded = typeof forceState === 'boolean' ? forceState : !isLoadedFilesExpanded;
+  const listEl = document.getElementById('loadedFilesList');
+  const arrowEl = document.getElementById('loadedFilesArrow');
+  listEl.classList.toggle('hidden', !isLoadedFilesExpanded);
+  arrowEl.textContent = isLoadedFilesExpanded ? '▾ Hide' : '▸ Click to view';
 }
 
 async function loadFromGitHubCloud() {
@@ -669,7 +718,8 @@ async function loadFromGitHubCloud() {
       totalIngested++;
     }
 
-    updateFileDropdown();
+    // Auto-hide loaded file chips after load completes
+    updateFileDropdown(true);
     renderAll();
     statusEl.style.color = '#059669';
     statusEl.textContent = `✅ Synced ${totalIngested} file(s) from CBD.zip (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
@@ -813,13 +863,13 @@ function formatBasicStyleNumber(rawStyleStr, buyer) {
 
 function clearAllData() {
   loadedWorkbooks = [];
-  updateFileDropdown();
+  updateFileDropdown(true);
   renderAll();
 }
 
 function removeFile(idx) {
   loadedWorkbooks.splice(idx, 1);
-  updateFileDropdown();
+  updateFileDropdown(false);
   renderAll();
 }
 
@@ -866,7 +916,8 @@ async function handleFiles(fileList) {
     }
   }
 
-  updateFileDropdown();
+  // Auto-hide loaded file chips after load completes
+  updateFileDropdown(true);
   renderAll();
   document.getElementById('fileInput').value = '';
   document.getElementById('zipInput').value = '';
@@ -874,6 +925,21 @@ async function handleFiles(fileList) {
 
 function parseCBDSheet(rows, fileName) {
   const getCell = (r, c) => (rows[r] && rows[r][c] !== undefined && rows[r][c] !== null) ? String(rows[r][c]).trim() : '';
+
+  // Dynamically locate Style Desc in [CA-02] OS Costing Analysis header block (fallback to C8 / row 7 col 2)
+  let detectedStyleDesc = getCell(7, 2);
+  for (let r = 0; r < Math.min(20, rows.length); r++) {
+    for (let c = 0; c < 6; c++) {
+      const lbl = getCell(r, c).toLowerCase().replace(/[:.]/g, '').trim();
+      if (lbl === 'style desc' || lbl === 'style description') {
+        const val = getCell(r, c + 1) || getCell(r, c + 2);
+        if (val) {
+          detectedStyleDesc = val;
+          break;
+        }
+      }
+    }
+  }
 
   const meta = {
     entry_id: getCell(1, 2),
@@ -884,7 +950,7 @@ function parseCBDSheet(rows, fileName) {
     buyer: getCell(4, 11),
     factory: getCell(5, 2),
     rev_no: getCell(5, 11),
-    style_desc: getCell(7, 2),
+    style_desc: detectedStyleDesc,
     season: getCell(7, 11)
   };
 
@@ -1005,7 +1071,7 @@ function parseCBDSheet(rows, fileName) {
   return { fileName, meta, orders, blocks };
 }
 
-function updateFileDropdown() {
+function updateFileDropdown(autoCollapse = true) {
   const sel = document.getElementById('filterFile');
   const current = sel.value;
   sel.innerHTML = '<option value="ALL">All Files (' + loadedWorkbooks.length + ')</option>';
@@ -1017,13 +1083,29 @@ function updateFileDropdown() {
   });
   if ([...sel.options].some(o => o.value === current)) sel.value = current;
 
+  const wrapper = document.getElementById('loadedFilesWrapper');
+  const countText = document.getElementById('loadedFilesCountText');
   const chips = document.getElementById('loadedFilesList');
+
+  if (loadedWorkbooks.length === 0) {
+    wrapper.classList.add('hidden');
+    chips.innerHTML = '';
+    isLoadedFilesExpanded = false;
+    return;
+  }
+
+  wrapper.classList.remove('hidden');
+  countText.textContent = `${loadedWorkbooks.length} Loaded File${loadedWorkbooks.length > 1 ? 's' : ''}`;
   chips.innerHTML = loadedWorkbooks.map((wb, i) => `
     <span class="file-chip">
       📄 ${wb.meta.file_no} (${wb.meta.buyer})
       <button title="Remove file" onclick="removeFile(${i})">×</button>
     </span>
   `).join('');
+
+  if (autoCollapse) {
+    toggleLoadedFilesList(false);
+  }
 }
 
 function fmtNum(n, dec = 2) {
@@ -1070,7 +1152,7 @@ function getFilteredData() {
       const matchingFabs = blk.fabrics.filter(f => {
         if (!matchesTypeFilter(f.type, typeFilter)) return false;
         if (!q) return true;
-        const hay = `${wb.meta.file_no} ${wb.meta.buyer} ${blk.os_cost_id} ${blk.style_basic} ${blk.style_cropped} ${blk.style_no_raw} ${f.type} ${f.supplier} ${f.fabrication} ${f.account} ${f.ship_date}`.toLowerCase();
+        const hay = `${wb.meta.file_no} ${wb.meta.buyer} ${wb.meta.style_desc} ${blk.os_cost_id} ${blk.style_basic} ${blk.style_cropped} ${blk.style_no_raw} ${f.type} ${f.supplier} ${f.fabrication} ${f.account} ${f.ship_date}`.toLowerCase();
         return hay.includes(q);
       });
 
@@ -1092,6 +1174,7 @@ function getFilteredData() {
             file_no: wb.meta.file_no,
             buyer: wb.meta.buyer,
             season: wb.meta.season,
+            style_desc: wb.meta.style_desc,
             os_cost_id: blk.os_cost_id,
             block_qty: blk.total_order_qty,
             style_basic: blk.style_basic,
@@ -1115,13 +1198,14 @@ function getFilteredData() {
         const styleVal = styleYds * f.unit_cost;
 
         if (q) {
-          const hay = `${wb.meta.file_no} ${wb.meta.buyer} ${ord.style_ref} ${ord.style_basic} ${ord.style_cropped} ${ord.style_no_raw} ${ord.os_cost_id} ${f.type} ${f.supplier} ${f.fabrication}`.toLowerCase();
+          const hay = `${wb.meta.file_no} ${wb.meta.buyer} ${wb.meta.style_desc} ${ord.style_ref} ${ord.style_basic} ${ord.style_cropped} ${ord.style_no_raw} ${ord.os_cost_id} ${f.type} ${f.supplier} ${f.fabrication}`.toLowerCase();
           if (!hay.includes(q)) return;
         }
 
         styleWiseRows.push({
           file_no: wb.meta.file_no,
           buyer: wb.meta.buyer,
+          style_desc: wb.meta.style_desc,
           style_ref: ord.style_ref,
           style_basic: ord.style_basic,
           style_cropped: ord.style_cropped,
@@ -1169,12 +1253,12 @@ function renderAll() {
   document.getElementById('kpiBuyers').textContent = 'Buyers: ' + stats.buyers;
   document.getElementById('kpiQty').textContent = fmtNum(stats.totalOrderQty, 0) + ' pcs';
   document.getElementById('kpiDzn').textContent = fmtNum(stats.totalOrderQty / 12, 2) + ' Dzn';
-  document.getElementById('kpiYds').textContent = fmtNum(stats.totalYds, 2) + ' yds';
-  document.getElementById('kpiYdsSplit').textContent = `Shell: ${fmtNum(stats.totalShellYds, 1)} | Trims: ${fmtNum(stats.totalTrimsYds, 1)}`;
+  document.getElementById('kpiYds').textContent = fmtNum(stats.totalYds, 0) + ' yds';
+  document.getElementById('kpiYdsSplit').textContent = `Shell: ${fmtNum(stats.totalShellYds, 0)} | Trims: ${fmtNum(stats.totalTrimsYds, 0)}`;
   document.getElementById('kpiVal').textContent = '$' + fmtNum(stats.totalBookingVal, 2);
 
   const tbodyFlat = document.getElementById('tbodyFlat');
-  const colSpan = (isBasic || isSimple) ? 8 : 16;
+  const colSpan = (isBasic || isSimple) ? 9 : 17;
 
   if (flatRows.length === 0) {
     tbodyFlat.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:26px; color:#64748b;">No data loaded yet. Click <strong>☁ Load from Cloud</strong> or drop local CBD Excel/ZIP files above.</td></tr>`;
@@ -1185,12 +1269,13 @@ function renderAll() {
         <tr>
           <td style="white-space:nowrap;"><strong>${r.file_no}</strong></td>
           <td style="max-width:190px; font-weight:700; color:#1e3a8a;" title="Raw: ${r.style_no_raw}">${displayStyle}</td>
+          <td style="max-width:220px;">${r.style_desc || '-'}</td>
           <td><span class="badge ${getBadgeClass(r.type)}">${r.type}</span></td>
           <td style="max-width:210px;">${r.supplier || '-'}</td>
           <td style="max-width:340px;">${r.fabrication || '-'}</td>
-          <td class="num"><strong>${fmtNum(r.yy_dzn, 4)}</strong></td>
+          <td class="num"><strong>${fmtNum(r.yy_dzn, 3)}</strong></td>
           <td class="num">${fmtNum(r.unit_cost, 4)}</td>
-          <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(r.total_yds, 2)}</td>
+          <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(r.total_yds, 0)}</td>
         </tr>
       `;
     }).join('');
@@ -1201,6 +1286,7 @@ function renderAll() {
         <td>${r.buyer}</td>
         <td style="font-weight:700; color:#1e3a8a;">${r.style_cropped}</td>
         <td style="max-width:200px; font-size:0.68rem; color:#475569;">${r.style_no_raw}</td>
+        <td style="max-width:220px;">${r.style_desc || '-'}</td>
         <td class="num">${fmtNum(r.block_qty, 0)}</td>
         <td><span class="badge ${getBadgeClass(r.type)}">${r.type}</span></td>
         <td style="white-space:nowrap;">${r.sys_ref}</td>
@@ -1208,10 +1294,10 @@ function renderAll() {
         <td style="max-width:250px;">${r.fabrication || '-'}</td>
         <td style="white-space:nowrap;">${r.account || '-'}</td>
         <td style="white-space:nowrap;">${r.ship_date || '-'}</td>
-        <td class="num"><strong>${fmtNum(r.yy_dzn, 4)}</strong></td>
+        <td class="num"><strong>${fmtNum(r.yy_dzn, 3)}</strong></td>
         <td class="num">${fmtNum(r.unit_cost, 4)}</td>
         <td class="num">${fmtNum(r.fab_cost_dzn, 4)}</td>
-        <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(r.total_yds, 2)}</td>
+        <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(r.total_yds, 0)}</td>
         <td class="num">$${fmtNum(r.total_val, 2)}</td>
       </tr>
     `).join('');
@@ -1219,7 +1305,7 @@ function renderAll() {
 
   const tbody2 = document.getElementById('tbodyStyleWise');
   if (styleWiseRows.length === 0) {
-    tbody2.innerHTML = '<tr><td colspan="16" style="text-align:center; padding:20px; color:#64748b;">No style-wise breakdown rows found.</td></tr>';
+    tbody2.innerHTML = '<tr><td colspan="17" style="text-align:center; padding:20px; color:#64748b;">No style-wise breakdown rows found.</td></tr>';
   } else {
     tbody2.innerHTML = styleWiseRows.map(r => `
       <tr>
@@ -1228,6 +1314,7 @@ function renderAll() {
         <td style="white-space:nowrap;">${r.style_ref}</td>
         <td style="font-weight:700; color:#1e3a8a;">${r.style_cropped}</td>
         <td style="font-size:0.68rem; color:#475569;">${r.style_no_raw}</td>
+        <td style="max-width:220px;">${r.style_desc || '-'}</td>
         <td style="white-space:nowrap;">${r.dlv_date}</td>
         <td class="num">${fmtNum(r.style_qty, 0)}</td>
         <td><span class="badge ${getBadgeClass(r.type)}">${r.type}</span></td>
@@ -1235,9 +1322,9 @@ function renderAll() {
         <td style="max-width:240px;">${r.fabrication || '-'}</td>
         <td style="white-space:nowrap;">${r.account || '-'}</td>
         <td style="white-space:nowrap;">${r.ship_date || '-'}</td>
-        <td class="num"><strong>${fmtNum(r.yy_dzn, 4)}</strong></td>
+        <td class="num"><strong>${fmtNum(r.yy_dzn, 3)}</strong></td>
         <td class="num">${fmtNum(r.unit_cost, 4)}</td>
-        <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(r.style_yds, 2)}</td>
+        <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(r.style_yds, 0)}</td>
         <td class="num">$${fmtNum(r.style_val, 2)}</td>
       </tr>
     `).join('');
@@ -1255,7 +1342,7 @@ function renderAll() {
           <div class="block-header">
             <div>
               <span class="block-title">${meta.file_no} &bull; ${block.os_cost_id}</span>
-              <span class="block-meta"> &nbsp;|&nbsp; Buyer: <strong>${meta.buyer}</strong> &nbsp;|&nbsp; Season: ${meta.season} &nbsp;|&nbsp; Factory: ${meta.factory}</span>
+              <span class="block-meta"> &nbsp;|&nbsp; Buyer: <strong>${meta.buyer}</strong> &nbsp;|&nbsp; Style Desc: <strong>${meta.style_desc || '-'}</strong> &nbsp;|&nbsp; Season: ${meta.season} &nbsp;|&nbsp; Factory: ${meta.factory}</span>
             </div>
             <div>
               <span style="background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:4px; font-weight:700; font-size:0.74rem;">
@@ -1292,9 +1379,9 @@ function renderAll() {
                     <td>${f.fabrication || '-'}</td>
                     <td>${f.account || '-'}</td>
                     <td>${f.ship_date || '-'}</td>
-                    <td class="num"><strong>${fmtNum(f.yy_dzn, 4)}</strong></td>
+                    <td class="num"><strong>${fmtNum(f.yy_dzn, 3)}</strong></td>
                     <td class="num">${fmtNum(f.unit_cost, 4)}</td>
-                    <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(f.total_yds, 2)}</td>
+                    <td class="num" style="font-weight:700; color:#0f766e;">${fmtNum(f.total_yds, 0)}</td>
                     <td class="num">$${fmtNum(f.total_val, 2)}</td>
                   </tr>
                 `).join('')}
@@ -1328,7 +1415,7 @@ async function exportToProfessionalExcel() {
   };
 
   // =========================================================================
-  // SHEET 1: BOOKING SUMMARY (Filter-Reactive Row 4 KPIs + 8 Clean Columns)
+  // SHEET 1: BOOKING SUMMARY (Filter-Reactive Row 4 KPIs + 9 Clean Columns)
   // =========================================================================
   const ws1 = workbook.addWorksheet('Booking_Summary', {
     views: [{ state: 'frozen', ySplit: 6, showGridLines: true }],
@@ -1338,7 +1425,7 @@ async function exportToProfessionalExcel() {
   const startRow1 = 7;
   const endRow1 = startRow1 + flatRows.length - 1;
 
-  ws1.mergeCells('A1:H1');
+  ws1.mergeCells('A1:I1');
   const titleCell1 = ws1.getCell('A1');
   titleCell1.value = 'DO I DO IT  |  FABRIC & TRIMS BOOKING CONSUMPTION (YY) SUMMARY REPORT';
   titleCell1.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -1346,7 +1433,7 @@ async function exportToProfessionalExcel() {
   titleCell1.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
   ws1.getRow(1).height = 28;
 
-  ws1.mergeCells('A2:H2');
+  ws1.mergeCells('A2:I2');
   const subCell1 = ws1.getCell('A2');
   subCell1.value = `Generated: ${reportDate}   |   View Mode: ${currentViewMode.toUpperCase()}   |   Buyers: ${stats.buyers}   |   Files: ${stats.filesCount}   |   Filter: ${document.getElementById('filterType').selectedOptions[0].text}`;
   subCell1.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF334155' } };
@@ -1367,43 +1454,49 @@ async function exportToProfessionalExcel() {
     {
       col: 'B',
       label: 'SHELL BOOKING (YDS)',
-      formula: `SUMPRODUCT((C${startRow1}:C${endRow1}="SHELL")*SUBTOTAL(109,OFFSET(H${startRow1},ROW(H${startRow1}:H${endRow1})-ROW(H${startRow1}),0,1)))`,
-      fmt: '#,##0.00'
+      formula: `SUMPRODUCT((D${startRow1}:D${endRow1}="SHELL")*SUBTOTAL(109,OFFSET(I${startRow1},ROW(I${startRow1}:I${endRow1})-ROW(I${startRow1}),0,1)))`,
+      fmt: '#,##0'
     },
     {
       col: 'C',
       label: 'TRIMS BOOKING (YDS)',
-      formula: `SUMPRODUCT((C${startRow1}:C${endRow1}="TRIMS")*SUBTOTAL(109,OFFSET(H${startRow1},ROW(H${startRow1}:H${endRow1})-ROW(H${startRow1}),0,1)))`,
-      fmt: '#,##0.00'
+      formula: `SUMPRODUCT((D${startRow1}:D${endRow1}="TRIMS")*SUBTOTAL(109,OFFSET(I${startRow1},ROW(I${startRow1}:I${endRow1})-ROW(I${startRow1}),0,1)))`,
+      fmt: '#,##0'
     },
     {
       col: 'D',
       label: 'AVG YY (YDS/DZN)',
-      formula: `IFERROR(SUBTOTAL(101, F${startRow1}:F${endRow1}), 0)`,
-      fmt: '#,##0.0000'
+      formula: `IFERROR(SUBTOTAL(101, G${startRow1}:G${endRow1}), 0)`,
+      fmt: '#,##0.000'
     },
     {
       col: 'E',
       label: 'AVG UNIT COST ($)',
-      formula: `IFERROR(SUBTOTAL(101, G${startRow1}:G${endRow1}), 0)`,
+      formula: `IFERROR(SUBTOTAL(101, H${startRow1}:H${endRow1}), 0)`,
       fmt: '$#,##0.0000'
     },
     {
       col: 'F',
       label: 'WEIGHTED COST ($/YD)',
-      formula: `IFERROR(H4/G4, 0)`,
+      formula: `IFERROR(I4/H4, 0)`,
       fmt: '$#,##0.0000'
     },
     {
       col: 'G',
-      label: 'TOTAL BOOKING (YDS)',
-      formula: `SUBTOTAL(109, H${startRow1}:H${endRow1})`,
-      fmt: '#,##0.00'
+      label: 'UNIQUE STYLES',
+      formula: `SUBTOTAL(103, B${startRow1}:B${endRow1})`,
+      fmt: '#,##0'
     },
     {
       col: 'H',
+      label: 'TOTAL BOOKING (YDS)',
+      formula: `SUBTOTAL(109, I${startRow1}:I${endRow1})`,
+      fmt: '#,##0'
+    },
+    {
+      col: 'I',
       label: 'TOTAL BOOKING VALUE ($)',
-      formula: `SUMPRODUCT(G${startRow1}:G${endRow1}, SUBTOTAL(109,OFFSET(H${startRow1},ROW(H${startRow1}:H${endRow1})-ROW(H${startRow1}),0,1)))`,
+      formula: `SUMPRODUCT(H${startRow1}:H${endRow1}, SUBTOTAL(109,OFFSET(I${startRow1},ROW(I${startRow1}:I${endRow1})-ROW(I${startRow1}),0,1)))`,
       fmt: '$#,##0.00'
     }
   ];
@@ -1427,7 +1520,7 @@ async function exportToProfessionalExcel() {
 
   ws1.getRow(5).height = 8;
 
-  const headers1 = ['File', isBasic ? 'Style (Base)' : 'Style', 'Type', 'Supplier', 'Fabrication', 'YY (Yds/Dzn)', 'Unit Cost ($)', 'Total Booking Yds'];
+  const headers1 = ['File', isBasic ? 'Style (Base)' : 'Style', 'Style Desc', 'Type', 'Supplier', 'Fabrication', 'YY (Yds/Dzn)', 'Unit Cost ($)', 'Total Booking Yds'];
   const headerRow1 = ws1.getRow(6);
   headerRow1.height = 24;
   headers1.forEach((h, idx) => {
@@ -1435,11 +1528,11 @@ async function exportToProfessionalExcel() {
     cell.value = h;
     cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
-    cell.alignment = { vertical: 'middle', horizontal: idx >= 5 ? 'right' : 'left', wrapText: true };
+    cell.alignment = { vertical: 'middle', horizontal: idx >= 6 ? 'right' : 'left', wrapText: true };
     cell.border = thinBorder;
   });
 
-  ws1.autoFilter = { from: 'A6', to: `H${endRow1}` };
+  ws1.autoFilter = { from: 'A6', to: `I${endRow1}` };
 
   flatRows.forEach((r, i) => {
     const rowIdx = startRow1 + i;
@@ -1450,32 +1543,33 @@ async function exportToProfessionalExcel() {
     row.values = [
       r.file_no,
       isBasic ? r.style_basic : r.style_cropped,
+      r.style_desc || '-',
       r.type,
       r.supplier || '-',
       r.fabrication || '-',
-      Number(r.yy_dzn.toFixed(4)),
+      Number(r.yy_dzn.toFixed(3)),
       Number(r.unit_cost.toFixed(4)),
-      Number(r.total_yds.toFixed(2))
+      Math.round(r.total_yds)
     ];
 
     row.eachCell((cell, colNumber) => {
       cell.font = { name: 'Calibri', size: 9.5, color: { argb: 'FF1E293B' } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: rowBg } };
       cell.border = thinBorder;
-      cell.alignment = { vertical: 'middle', wrapText: colNumber === 2 || colNumber === 4 || colNumber === 5 };
+      cell.alignment = { vertical: 'middle', wrapText: [2, 3, 5, 6].includes(colNumber) };
 
       if (colNumber === 1) cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF0F172A' } };
       if (colNumber === 2) cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF1E3A8A' } };
-      if (colNumber === 3) {
+      if (colNumber === 4) {
         const isShell = (r.type || '').toUpperCase() === 'SHELL';
         cell.alignment = { vertical: 'middle', horizontal: 'center' };
         cell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: isShell ? 'FF92400E' : 'FF3730A3' } };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: isShell ? 'FFFEF3C7' : 'FFE0E7FF' } };
       }
-      if (colNumber === 6) { cell.numFmt = '#,##0.0000'; cell.alignment = { vertical: 'middle', horizontal: 'right' }; }
-      if (colNumber === 7) { cell.numFmt = '$#,##0.0000'; cell.alignment = { vertical: 'middle', horizontal: 'right' }; }
-      if (colNumber === 8) {
-        cell.numFmt = '#,##0.00';
+      if (colNumber === 7) { cell.numFmt = '#,##0.000'; cell.alignment = { vertical: 'middle', horizontal: 'right' }; }
+      if (colNumber === 8) { cell.numFmt = '$#,##0.0000'; cell.alignment = { vertical: 'middle', horizontal: 'right' }; }
+      if (colNumber === 9) {
+        cell.numFmt = '#,##0';
         cell.alignment = { vertical: 'middle', horizontal: 'right' };
         cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FF0F766E' } };
       }
@@ -1487,9 +1581,9 @@ async function exportToProfessionalExcel() {
   totalRow1.height = 24;
   totalRow1.getCell(1).value = 'FILTERED TOTAL';
   totalRow1.getCell(2).value = { formula: `SUBTOTAL(103, A${startRow1}:A${endRow1}) & " Items"` };
-  totalRow1.getCell(8).value = { formula: `SUBTOTAL(109, H${startRow1}:H${endRow1})` };
+  totalRow1.getCell(9).value = { formula: `SUBTOTAL(109, I${startRow1}:I${endRow1})` };
 
-  for (let c = 1; c <= 8; c++) {
+  for (let c = 1; c <= 9; c++) {
     const cell = totalRow1.getCell(c);
     cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
@@ -1499,8 +1593,8 @@ async function exportToProfessionalExcel() {
       left: thinBorder.left,
       right: thinBorder.right
     };
-    if (c === 8) {
-      cell.numFmt = '#,##0.00';
+    if (c === 9) {
+      cell.numFmt = '#,##0';
       cell.alignment = { vertical: 'middle', horizontal: 'right' };
       cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF1E3A8A' } };
     }
@@ -1508,13 +1602,14 @@ async function exportToProfessionalExcel() {
 
   ws1.columns = [
     { width: 17 },
-    { width: 24 },
-    { width: 17 },
-    { width: 34 },
-    { width: 48 },
-    { width: 18 },
-    { width: 18 },
-    { width: 21 }
+    { width: 22 },
+    { width: 28 },
+    { width: 14 },
+    { width: 32 },
+    { width: 46 },
+    { width: 16 },
+    { width: 16 },
+    { width: 20 }
   ];
 
   // =========================================================================
@@ -1525,7 +1620,7 @@ async function exportToProfessionalExcel() {
     pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
   });
 
-  ws2.mergeCells('A1:P1');
+  ws2.mergeCells('A1:Q1');
   const t2 = ws2.getCell('A1');
   t2.value = 'DO I DO IT  |  EXTENDED CBD COSTING & BOOKING VALUATION REPORT';
   t2.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -1533,16 +1628,16 @@ async function exportToProfessionalExcel() {
   t2.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
   ws2.getRow(1).height = 26;
 
-  ws2.mergeCells('A2:P2');
+  ws2.mergeCells('A2:Q2');
   const s2 = ws2.getCell('A2');
-  s2.value = `Report Date: ${reportDate}  |  Includes Basic Base Style, Country-Cropped Style, Order Quantities, Sys Refs & USD Values`;
+  s2.value = `Report Date: ${reportDate}  |  Includes Basic Base Style, Country-Cropped Style, Style Desc, Order Quantities & USD Values`;
   s2.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF334155' } };
   s2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0FDFA' } };
   ws2.getRow(2).height = 18;
   ws2.getRow(3).height = 6;
 
   const headers2 = [
-    'File', 'Buyer', 'Style (Basic Base)', 'Style (Cropped)', 'Raw Style Header', 'Order Qty (Pcs)',
+    'File', 'Buyer', 'Style (Basic Base)', 'Style (Cropped)', 'Raw Style Header', 'Style Desc', 'Order Qty (Pcs)',
     'Type', 'Sys Ref', 'Supplier', 'Fabrication', 'Account', 'Exp. Ship Date',
     'YY (Yds/Dzn)', 'Unit Cost ($)', 'Total Booking Yds', 'Total Value ($)'
   ];
@@ -1553,52 +1648,52 @@ async function exportToProfessionalExcel() {
     cell.value = h;
     cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
-    cell.alignment = { vertical: 'middle', horizontal: (idx === 5 || idx >= 12) ? 'right' : 'left' };
+    cell.alignment = { vertical: 'middle', horizontal: (idx === 6 || idx >= 13) ? 'right' : 'left' };
     cell.border = thinBorder;
   });
 
   const startRow2 = 5;
   const endRow2 = startRow2 + flatRows.length - 1;
-  ws2.autoFilter = { from: 'A4', to: `P${endRow2}` };
+  ws2.autoFilter = { from: 'A4', to: `Q${endRow2}` };
 
   flatRows.forEach((r, i) => {
     const row = ws2.getRow(startRow2 + i);
     const bg = i % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
     row.values = [
-      r.file_no, r.buyer, r.style_basic, r.style_cropped, r.style_no_raw, r.block_qty,
+      r.file_no, r.buyer, r.style_basic, r.style_cropped, r.style_no_raw, r.style_desc || '-', r.block_qty,
       r.type, r.sys_ref, r.supplier || '-', r.fabrication || '-', r.account || '-',
-      r.ship_date || '-', Number(r.yy_dzn.toFixed(4)), Number(r.unit_cost.toFixed(4)),
-      Number(r.total_yds.toFixed(2)), Number(r.total_val.toFixed(2))
+      r.ship_date || '-', Number(r.yy_dzn.toFixed(3)), Number(r.unit_cost.toFixed(4)),
+      Math.round(r.total_yds), Number(r.total_val.toFixed(2))
     ];
     row.eachCell((cell, colNumber) => {
       cell.font = { name: 'Calibri', size: 9, color: { argb: 'FF1E293B' } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
       cell.border = thinBorder;
-      cell.alignment = { vertical: 'middle', wrapText: [3, 4, 5, 9, 10].includes(colNumber) };
-      if (colNumber === 6) { cell.numFmt = '#,##0'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
-      if (colNumber === 13) { cell.numFmt = '#,##0.0000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
-      if (colNumber === 14) { cell.numFmt = '$#,##0.0000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
-      if (colNumber === 15) { cell.numFmt = '#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; cell.font = { name: 'Calibri', size: 9, bold: true }; }
-      if (colNumber === 16) { cell.numFmt = '$#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; cell.font = { name: 'Calibri', size: 9, bold: true }; }
+      cell.alignment = { vertical: 'middle', wrapText: [3, 4, 5, 6, 10, 11].includes(colNumber) };
+      if (colNumber === 7) { cell.numFmt = '#,##0'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+      if (colNumber === 14) { cell.numFmt = '#,##0.000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+      if (colNumber === 15) { cell.numFmt = '$#,##0.0000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+      if (colNumber === 16) { cell.numFmt = '#,##0'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; cell.font = { name: 'Calibri', size: 9, bold: true }; }
+      if (colNumber === 17) { cell.numFmt = '$#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; cell.font = { name: 'Calibri', size: 9, bold: true }; }
     });
   });
 
   const totRow2 = ws2.getRow(endRow2 + 1);
   totRow2.height = 22;
   totRow2.getCell(1).value = 'TOTAL';
-  totRow2.getCell(15).value = { formula: `SUBTOTAL(109, O${startRow2}:O${endRow2})` };
   totRow2.getCell(16).value = { formula: `SUBTOTAL(109, P${startRow2}:P${endRow2})` };
-  for (let c = 1; c <= 16; c++) {
+  totRow2.getCell(17).value = { formula: `SUBTOTAL(109, Q${startRow2}:Q${endRow2})` };
+  for (let c = 1; c <= 17; c++) {
     const cell = totRow2.getCell(c);
     cell.font = { name: 'Calibri', size: 9.5, bold: true };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
     cell.border = { top: { style: 'medium', color: { argb: 'FF0F766E' } }, bottom: { style: 'double', color: { argb: 'FF0F766E' } }, left: thinBorder.left, right: thinBorder.right };
-    if (c === 15) { cell.numFmt = '#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
-    if (c === 16) { cell.numFmt = '$#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+    if (c === 16) { cell.numFmt = '#,##0'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+    if (c === 17) { cell.numFmt = '$#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
   }
 
   ws2.columns = [
-    { width: 14 }, { width: 13 }, { width: 20 }, { width: 22 }, { width: 28 }, { width: 15 },
+    { width: 14 }, { width: 13 }, { width: 20 }, { width: 22 }, { width: 28 }, { width: 26 }, { width: 15 },
     { width: 11 }, { width: 15 }, { width: 30 }, { width: 42 }, { width: 18 },
     { width: 14 }, { width: 14 }, { width: 14 }, { width: 18 }, { width: 18 }
   ];
@@ -1612,7 +1707,7 @@ async function exportToProfessionalExcel() {
       pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
     });
 
-    ws3.mergeCells('A1:M1');
+    ws3.mergeCells('A1:N1');
     const t3 = ws3.getCell('A1');
     t3.value = 'DO I DO IT  |  STYLE-WISE ORDER LEVEL BOOKING YY BREAKDOWN';
     t3.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -1620,14 +1715,14 @@ async function exportToProfessionalExcel() {
     t3.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
     ws3.getRow(1).height = 26;
 
-    ws3.mergeCells('A2:M2');
+    ws3.mergeCells('A2:N2');
     ws3.getCell('A2').value = `Granular Style Ref & Delivery Date level booking yardage: (Style Qty / 12) × Block YY`;
     ws3.getCell('A2').font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF334155' } };
     ws3.getRow(2).height = 18;
     ws3.getRow(3).height = 6;
 
     const headers3 = [
-      'File', 'Buyer', 'Style Ref', 'Style (Base)', 'Raw Style No', 'Dlv. Date',
+      'File', 'Buyer', 'Style Ref', 'Style (Base)', 'Raw Style No', 'Style Desc', 'Dlv. Date',
       'Style Qty (Pcs)', 'Type', 'Supplier', 'Fabrication', 'YY (Yds/Dzn)', 'Unit Cost ($)', 'Style Booking Yds'
     ];
     const hRow3 = ws3.getRow(4);
@@ -1637,48 +1732,48 @@ async function exportToProfessionalExcel() {
       cell.value = h;
       cell.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
-      cell.alignment = { vertical: 'middle', horizontal: (idx === 6 || idx >= 10) ? 'right' : 'left' };
+      cell.alignment = { vertical: 'middle', horizontal: (idx === 7 || idx >= 11) ? 'right' : 'left' };
       cell.border = thinBorder;
     });
 
     const startRow3 = 5;
     const endRow3 = startRow3 + styleWiseRows.length - 1;
-    ws3.autoFilter = { from: 'A4', to: `M${endRow3}` };
+    ws3.autoFilter = { from: 'A4', to: `N${endRow3}` };
 
     styleWiseRows.forEach((r, i) => {
       const row = ws3.getRow(startRow3 + i);
       const bg = i % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
       row.values = [
-        r.file_no, r.buyer, r.style_ref, r.style_basic, r.style_no_raw, r.dlv_date,
+        r.file_no, r.buyer, r.style_ref, r.style_basic, r.style_no_raw, r.style_desc || '-', r.dlv_date,
         r.style_qty, r.type, r.supplier || '-', r.fabrication || '-',
-        Number(r.yy_dzn.toFixed(4)), Number(r.unit_cost.toFixed(4)), Number(r.style_yds.toFixed(2))
+        Number(r.yy_dzn.toFixed(3)), Number(r.unit_cost.toFixed(4)), Math.round(r.style_yds)
       ];
       row.eachCell((cell, colNumber) => {
         cell.font = { name: 'Calibri', size: 9, color: { argb: 'FF1E293B' } };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
         cell.border = thinBorder;
-        cell.alignment = { vertical: 'middle', wrapText: [4, 5, 9, 10].includes(colNumber) };
-        if (colNumber === 7) { cell.numFmt = '#,##0'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
-        if (colNumber === 11) { cell.numFmt = '#,##0.0000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
-        if (colNumber === 12) { cell.numFmt = '$#,##0.0000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
-        if (colNumber === 13) { cell.numFmt = '#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; cell.font = { name: 'Calibri', size: 9, bold: true }; }
+        cell.alignment = { vertical: 'middle', wrapText: [4, 5, 6, 10, 11].includes(colNumber) };
+        if (colNumber === 8) { cell.numFmt = '#,##0'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+        if (colNumber === 12) { cell.numFmt = '#,##0.000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+        if (colNumber === 13) { cell.numFmt = '$#,##0.0000'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+        if (colNumber === 14) { cell.numFmt = '#,##0'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; cell.font = { name: 'Calibri', size: 9, bold: true }; }
       });
     });
 
     const totRow3 = ws3.getRow(endRow3 + 1);
     totRow3.height = 22;
     totRow3.getCell(1).value = 'TOTAL';
-    totRow3.getCell(13).value = { formula: `SUBTOTAL(109, M${startRow3}:M${endRow3})` };
-    for (let c = 1; c <= 13; c++) {
+    totRow3.getCell(14).value = { formula: `SUBTOTAL(109, N${startRow3}:N${endRow3})` };
+    for (let c = 1; c <= 14; c++) {
       const cell = totRow3.getCell(c);
       cell.font = { name: 'Calibri', size: 9.5, bold: true };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
       cell.border = { top: { style: 'medium', color: { argb: 'FF1E3A8A' } }, bottom: { style: 'double', color: { argb: 'FF1E3A8A' } }, left: thinBorder.left, right: thinBorder.right };
-      if (c === 13) { cell.numFmt = '#,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+      if (c === 14) { cell.numFmt = '#,##0'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
     }
 
     ws3.columns = [
-      { width: 14 }, { width: 12 }, { width: 16 }, { width: 18 }, { width: 22 }, { width: 13 },
+      { width: 14 }, { width: 12 }, { width: 16 }, { width: 18 }, { width: 22 }, { width: 26 }, { width: 13 },
       { width: 15 }, { width: 11 }, { width: 28 }, { width: 40 }, { width: 14 }, { width: 14 }, { width: 18 }
     ];
   }
@@ -1698,12 +1793,13 @@ function exportToCSV() {
   const csvData = flatRows.map(r => ({
     'File': r.file_no,
     'Style': isBasic ? r.style_basic : r.style_cropped,
+    'Style Desc': r.style_desc || '-',
     'Type': r.type,
     'Supplier': r.supplier,
     'Fabrication': r.fabrication,
-    'YY (Yds/Dzn)': Number(r.yy_dzn.toFixed(4)),
+    'YY (Yds/Dzn)': Number(r.yy_dzn.toFixed(3)),
     'Unit Cost ($)': Number(r.unit_cost.toFixed(4)),
-    'Total Booking Yds': Number(r.total_yds.toFixed(2))
+    'Total Booking Yds': Math.round(r.total_yds)
   }));
   const ws = XLSX.utils.json_to_sheet(csvData);
   const csv = XLSX.utils.sheet_to_csv(ws);
