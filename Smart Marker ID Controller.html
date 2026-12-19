@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marker ID Generator &amp; Tuka Marker Processor</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root,
+    :root[data-theme="light"] {
+      --suite-bg: #f3f2f1;
+      --suite-bar: #217346;
+      --suite-bar-dark: #185c37;
+      --suite-panel: #ffffff;
+      --suite-panel-2: #faf9f8;
+      --suite-border: #e1dfdd;
+      --suite-input-border: #8a8886;
+      --suite-accent: #185c37;
+      --suite-text: #242424;
+      --suite-muted: #605e5c;
+      --suite-th-bg: #f3f2f1;
+      --suite-th-border: #d2d0ce;
+      --suite-sub-hdr: #e6f2ec;
+      --suite-row-border: #edebe9;
+      --suite-pill-bg: #f3f2f1;
+      --suite-pill-border: #d2d0ce;
+      --suite-pill-text: #323130;
+      --suite-drop-bg: #faf9f8;
+      --suite-drop-tum-bg: #f3f9fd;
+      --suite-drop-hover: #eef7f1;
+      --suite-drop-tum-hover: #e5f3fc;
+      --suite-ok-bg: #dff6dd;
+      --suite-ok-text: #0b5a0b;
+      --suite-bad-bg: #fde7e9;
+      --suite-bad-text: #a4262c;
+      --suite-klm-bg: #e6f2ec;
+      --suite-klm-text: #185c37;
+      --suite-warn-text: #9a3412;
+      --suite-shadow: 0 1.6px 3.6px rgba(0, 0, 0, 0.08), 0 0.3px 0.9px rgba(0, 0, 0, 0.06);
+      --primary: #217346;
+      --primary-hover: #185c37;
+      --success: #107c10;
+      --success-hover: #0b5a0b;
+      --tum: #0f6cbd;
+      --tum-hover: #115ea3;
+      --clear-bg: #ffffff;
+      --clear-hover: #f3f2f1;
+      --clear-text: #242424;
+      --preview-btn: #0f6cbd;
+      --matched-btn: #b45309;
+    }
+
+    :root[data-theme="dark"] {
+      --suite-bg: #141414;
+      --suite-bar: #185c37;
+      --suite-bar-dark: #103f26;
+      --suite-panel: #1f1f1f;
+      --suite-panel-2: #262626;
+      --suite-border: #383838;
+      --suite-input-border: #5a5a5a;
+      --suite-accent: #6fcf97;
+      --suite-text: #f3f2f1;
+      --suite-muted: #b3b0ad;
+      --suite-th-bg: #292929;
+      --suite-th-border: #424242;
+      --suite-sub-hdr: #1b3828;
+      --suite-row-border: #2e2e2e;
+      --suite-pill-bg: #292929;
+      --suite-pill-border: #484848;
+      --suite-pill-text: #e8e6e3;
+      --suite-drop-bg: #1b1b1b;
+      --suite-drop-tum-bg: #162433;
+      --suite-drop-hover: #1b3326;
+      --suite-drop-tum-hover: #1c3147;
+      --suite-ok-bg: rgba(16, 124, 16, 0.32);
+      --suite-ok-text: #92e692;
+      --suite-bad-bg: rgba(164, 38, 44, 0.34);
+      --suite-bad-text: #ff9ea3;
+      --suite-klm-bg: rgba(33, 115, 70, 0.34);
+      --suite-klm-text: #8ce0b0;
+      --suite-warn-text: #fbbf24;
+      --suite-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      --primary: #2e8b57;
+      --primary-hover: #217346;
+      --success: #1b8a1b;
+      --success-hover: #107c10;
+      --tum: #1e78c8;
+      --tum-hover: #0f6cbd;
+      --clear-bg: #2b2b2b;
+      --clear-hover: #383838;
+      --clear-text: #f3f2f1;
+      --preview-btn: #1e78c8;
+      --matched-btn: #c26a12;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--suite-bg);
+      color: var(--suite-text);
+    }
+    .suite-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--suite-bar);
+      border-bottom: 1px solid var(--suite-bar-dark);
+      padding: 8px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+    }
+    .suite-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: 0.01em;
+    }
+    .suite-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .suite-tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .suite-tab {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 4px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .suite-tab:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .suite-tab.active {
+      background: var(--suite-panel);
+      color: var(--suite-accent);
+      border-color: var(--suite-panel);
+    }
+    .theme-toggle {
+      background: rgba(0, 0, 0, 0.25);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .theme-toggle:hover {
+      background: rgba(0, 0, 0, 0.38);
+    }
+    .tab-pane.hidden {
+      display: none;
+    }
+
+    /* Tab 1: Marker ID Generator (Office 365 Light/Dark theme, compact) */
+    .id-app {
+      background: var(--suite-bg);
+      color: var(--suite-text);
+      min-height: calc(100vh - 49px);
+      padding: 12px 16px;
+    }
+    .id-app .container { max-width: 1180px; margin: 0 auto; }
+    .id-app .card {
+      background: var(--suite-panel);
+      border: 1px solid var(--suite-border);
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin-bottom: 12px;
+      box-shadow: var(--suite-shadow);
+    }
+    .id-app h1 { margin: 0 0 4px; font-size: 19px; font-weight: 600; color: var(--suite-text); }
+    .id-app p.sub { margin: 0 0 12px; color: var(--suite-muted); font-size: 13px; }
+    .id-app .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .id-app .dropzone {
+      border: 1.5px dashed var(--suite-input-border);
+      background: var(--suite-drop-bg);
+      border-radius: 6px;
+      padding: 10px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s ease;
+      color: var(--suite-text);
+      line-height: 1.35;
+    }
+    .id-app .dropzone.tum-zone { border-color: #4f9ce8; background: var(--suite-drop-tum-bg); }
+    .id-app .dropzone:hover, .id-app .dropzone.dragover { background: var(--suite-drop-hover); border-color: var(--primary); }
+    .id-app .dropzone.tum-zone:hover, .id-app .dropzone.tum-zone.dragover { background: var(--suite-drop-tum-hover); border-color: var(--tum); }
+    .id-app .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 12px; }
+    .id-app .field { display: flex; flex-direction: column; gap: 4px; min-width: 190px; }
+    .id-app .field-style { flex: 1 1 360px; min-width: 300px; }
+    .id-app label { font-size: 12.5px; font-weight: 600; color: var(--suite-text); }
+    .id-app select, .id-app input[type="text"] {
+      padding: 6px 10px;
+      border: 1px solid var(--suite-input-border);
+      border-radius: 4px;
+      background: var(--suite-panel-2);
+      color: var(--suite-text);
+      width: 100%;
+      font-size: 13px;
+    }
+    .id-app select:focus, .id-app input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .id-app .check-row { display: flex; align-items: center; gap: 7px; padding-bottom: 6px; font-size: 13px; color: var(--suite-text); }
+    .id-app .btn-row { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 4px; }
+    .id-app button {
+      border: none; border-radius: 4px; padding: 7px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.15s ease; white-space: nowrap;
+    }
+    .id-app .btn-primary { background: var(--primary); color: #fff; }
+    .id-app .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .id-app .btn-success { background: var(--success); color: #fff; }
+    .id-app .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+    .id-app .btn-tum { background: var(--tum); color: #fff; }
+    .id-app .btn-tum:hover:not(:disabled) { background: var(--tum-hover); }
+    .id-app .btn-clear { background: var(--clear-bg); color: var(--clear-text); border: 1px solid var(--suite-input-border); }
+    .id-app .btn-clear:hover:not(:disabled) { background: var(--clear-hover); }
+    .id-app button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .id-app .stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .id-app .pill { background: var(--suite-pill-bg); border: 1px solid var(--suite-pill-border); color: var(--suite-pill-text); border-radius: 4px; padding: 3px 10px; font-size: 12px; font-weight: 500; }
+    .id-app .table-wrap { overflow-x: auto; min-height: 320px; max-height: 460px; border: 1px solid var(--suite-border); border-radius: 4px; margin-top: 8px; background: var(--suite-panel); }
+    .id-app table { width: 100%; border-collapse: collapse; font-size: 12.5px; color: var(--suite-text); }
+    .id-app th, .id-app td { border-bottom: 1px solid var(--suite-row-border); padding: 6px 10px; text-align: left; white-space: nowrap; }
+    .id-app th { background: var(--suite-th-bg); color: var(--suite-text); position: sticky; top: 0; z-index: 1; font-weight: 600; border-bottom: 2px solid var(--suite-th-border); }
+    .id-app .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .id-app .status { margin-top: 8px; font-size: 12.5px; color: var(--suite-muted); }
+
+    /* Tab 2: Upload_v15 (Office 365 Light/Dark theme, logic intact) */
+    .klm-app {
+      background: var(--suite-bg);
+      color: var(--suite-text);
+      padding: 8px 10px;
+      line-height: 1.25;
+      font-size: 11px;
+      min-height: calc(100vh - 49px);
+    }
+    .klm-app .app { width: 100%; max-width: 100%; margin: 0 auto; }
+    .klm-app .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding: 2px 2px; }
+    .klm-app h1 { margin: 0; font-size: 0.98rem; font-weight: 600; color: var(--suite-accent); }
+    .klm-app .sub { color: var(--suite-muted); font-size: 0.72rem; }
+    .klm-app .grid { display: grid; grid-template-columns: 1.2fr 1fr 1.4fr; gap: 8px; margin-bottom: 8px; }
+    @media (max-width: 1100px) { .klm-app .grid { grid-template-columns: 1fr; } }
+    .klm-app .card {
+      background: var(--suite-panel);
+      border: 1px solid var(--suite-border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      box-shadow: var(--suite-shadow);
+    }
+    .klm-app .card h2 { margin: 0 0 5px 0; font-size: 0.78rem; color: var(--suite-accent); display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+    .klm-app .badge { font-size: 0.66rem; padding: 1px 7px; border-radius: 4px; background: var(--suite-pill-bg); color: var(--suite-pill-text); border: 1px solid var(--suite-pill-border); font-weight: 600; }
+    .klm-app label { display: block; font-size: 0.66rem; color: var(--suite-muted); margin: 3px 0 1px; font-weight: 600; }
+    .klm-app input[type="file"], .klm-app select, .klm-app input[type="number"], .klm-app input[type="text"] {
+      width: 100%; background: var(--suite-panel-2); color: var(--suite-text); border: 1px solid var(--suite-input-border); border-radius: 3px; padding: 3px 5px; font-size: 0.72rem;
+    }
+    .klm-app input:focus, .klm-app select:focus { outline: none; border-color: var(--primary); }
+    .klm-app .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .klm-app .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+    .klm-app .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .klm-app .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; align-items: center; }
+    .klm-app button { color: #fff; border: none; border-radius: 4px; padding: 5px 12px; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+    .klm-app button:hover { filter: brightness(0.95); }
+    .klm-app button:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+    .klm-app #previewBtn { background: var(--preview-btn); }
+    .klm-app #processAllBtn { background: var(--primary); }
+    .klm-app #processMatchedBtn { background: var(--matched-btn); }
+    .klm-app #downloadBtn { background: var(--success); }
+    .klm-app button.secondary { background: var(--clear-bg); color: var(--clear-text); border: 1px solid var(--suite-input-border); }
+    .klm-app button.secondary:hover { background: var(--clear-hover); }
+    .klm-app .marker-list { max-height: 58px; overflow-y: auto; background: var(--suite-panel-2); border: 1px solid var(--suite-border); border-radius: 4px; padding: 3px 5px; font-size: 0.68rem; margin-top: 4px; }
+    .klm-app .marker-status { font-size: 0.64rem; color: var(--suite-muted); margin-top: 3px; min-height: 12px; word-break: break-word; }
+    .klm-app .marker-status .warn { color: var(--suite-warn-text); font-weight: 600; }
+    .klm-app .marker-item { padding: 2px 3px; border-bottom: 1px solid var(--suite-row-border); display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .klm-app .marker-item:last-child { border-bottom: none; }
+    .klm-app .table-wrap { overflow-y: auto; overflow-x: hidden; height: calc(100vh - 255px); min-height: 360px; border: 1px solid var(--suite-border); border-radius: 4px; background: var(--suite-panel); box-shadow: var(--suite-shadow); }
+    .klm-app table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.68rem; color: var(--suite-text); }
+    .klm-app th, .klm-app td { border-bottom: 1px solid var(--suite-row-border); border-right: 1px solid var(--suite-row-border); padding: 3px 5px; text-align: left; white-space: normal; word-break: break-word; overflow-wrap: anywhere; vertical-align: middle; }
+    .klm-app th { position: sticky; top: 0; background: var(--suite-th-bg); color: var(--suite-text); z-index: 2; font-weight: 600; font-size: 0.66rem; border-bottom: 2px solid var(--suite-th-border); }
+    .klm-app th.sub-hdr { background: var(--suite-sub-hdr); color: var(--suite-accent); }
+    .klm-app td.desc-col { font-size: 9.5px; line-height: 1.2; color: var(--suite-muted); }
+    .klm-app td.remark-cell { padding: 2px; }
+    .klm-app .remark-input { width: 100%; min-height: 36px; background: var(--suite-panel-2); color: var(--suite-text); border: 1px solid var(--suite-input-border); border-radius: 3px; padding: 2px 4px; font-family: inherit; font-size: 0.68rem; line-height: 1.2; white-space: pre-wrap; word-break: break-word; resize: vertical; }
+    .klm-app .remark-input:focus { outline: none; border-color: var(--primary); }
+    .klm-app .cell-ok { background: var(--suite-ok-bg) !important; color: var(--suite-ok-text) !important; font-weight: 600; }
+    .klm-app .cell-bad { background: var(--suite-bad-bg) !important; color: var(--suite-bad-text) !important; font-weight: 600; }
+    .klm-app .cell-klm { background: var(--suite-klm-bg) !important; color: var(--suite-klm-text) !important; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="suite-topbar">
+    <h1 class="suite-title">Marker ID Generator</h1>
+    <div class="suite-actions">
+      <div class="suite-tabs" role="tablist">
+        <button type="button" class="suite-tab active" data-target="pane-id" role="tab">Marker ID Generator</button>
+        <button type="button" class="suite-tab" data-target="pane-klm" role="tab">Tuka Marker &amp; K/L/M Processor</button>
+      </div>
+      <button type="button" id="themeToggleBtn" class="theme-toggle" aria-pressed="false">Dark Theme</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: MARKER ID GENERATOR (Independent) -->
+  <div id="pane-id" class="tab-pane id-app">
+    <div class="container">
+      <div class="card">
+        <h1>Marker ID Generator</h1>
+        <p class="sub">Upload Excel, include the Style name from your <span class="mono">.tum</span> filename (or edit it manually to re-process all rows), and copy renamed <span class="mono">.tum</span> files into your target folder.</p>
+
+        <div class="grid-2">
+          <div id="id_dropzone" class="dropzone">
+            <strong>1. Upload Excel File</strong>
+            <span style="font-size:12.5px;color:var(--suite-muted);"> — Click or drop (.xlsx, .xls, .csv)</span>
+            <input id="id_fileInput" type="file" accept=".xlsx,.xls,.csv" hidden />
+          </div>
+
+          <div id="id_tumDropzone" class="dropzone tum-zone">
+            <strong>2. Template .TUM (Optional)</strong>
+            <span id="id_tumTemplateLabel" style="font-size:12.5px;color:var(--suite-muted);"> — Or place a .tum in target folder</span>
+            <input id="id_tumFileInput" type="file" accept=".tum,*" hidden />
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="id_sheetSelect">Worksheet</label>
+            <select id="id_sheetSelect" disabled></select>
+          </div>
+          <div class="field field-style">
+            <label for="id_styleNameInput">Style Name (from .TUM filename — editable)</label>
+            <input id="id_styleNameInput" type="text" placeholder="e.g. F12152026-1_293481_Int-w59-L5W5-OGOW" />
+          </div>
+          <div class="check-row">
+            <input id="id_keepExisting" type="checkbox" checked />
+            <label for="id_keepExisting" style="font-weight:500;margin:0;">Keep existing non-empty Column K examples</label>
+          </div>
+
+          <div class="btn-row">
+            <button id="id_processBtn" class="btn-primary" disabled>Process</button>
+            <button id="id_downloadBtn" class="btn-success" disabled>Excel</button>
+            <button id="id_tumBtn" class="btn-tum" disabled>Generate ID</button>
+            <button id="id_clearBtn" class="btn-clear">Clear</button>
+          </div>
+        </div>
+
+        <div id="id_stats" class="stats"></div>
+        <div id="id_status" class="status">No Excel file loaded yet.</div>
+      </div>
+
+      <div class="card" id="id_previewCard" style="display:none;">
+        <h2 style="margin:0 0 4px;font-size:16px;font-weight:600;">Preview (First 60 Rows)</h2>
+        <div class="table-wrap">
+          <table id="id_previewTable"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: UPLOAD_V15 (Office 365 Light/Dark theme, independent) -->
+  <div id="pane-klm" class="tab-pane klm-app hidden">
+    <div class="app">
+      <div class="topbar">
+        <h1>Tuka Marker &amp; Excel K/L/M Processor</h1>
+        <div class="sub">Editable Remark in Column N &rarr; Exported directly to Excel Column N</div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>1. Excel <span class="badge" id="excelBadge">No file</span></h2>
+          <div class="row-2">
+            <div>
+              <label for="excelInput">File (.xlsx/.xls/.csv)</label>
+              <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" />
+            </div>
+            <div>
+              <label for="sheetSelect">Sheet</label>
+              <select id="sheetSelect" disabled><option value="">-- Load --</option></select>
+            </div>
+          </div>
+          <div class="row-4">
+            <div>
+              <label for="headerRow">Hdr Row</label>
+              <input type="number" id="headerRow" min="1" value="1" />
+            </div>
+            <div>
+              <label for="matchCol">Match Key</label>
+              <select id="matchCol" disabled></select>
+            </div>
+            <div>
+              <label for="colK">K: ID / N: Rem</label>
+              <div class="row-2">
+                <input type="text" id="colK" value="K" />
+                <input type="text" id="colN" value="N" />
+              </div>
+            </div>
+            <div>
+              <label for="colL">L: Eff / M: YY</label>
+              <div class="row-2">
+                <input type="text" id="colL" value="L" />
+                <input type="text" id="colM" value="M" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Tuka Markers <span class="badge" id="markerBadge">0 loaded</span></h2>
+          <div class="row-3">
+            <div>
+              <label for="markerInput">Marker Files (.xlsx / .tum / .zip)</label>
+              <input
+                type="file"
+                id="markerInput"
+                multiple
+                accept=".zip,.xlsx,.xls,.csv,.tsv,.txt,.log,.dat,.tum,.mrk,.tuka,.plt,.hpgl,.xml,.json,.prn,.asc,*"
+              />
+            </div>
+            <div>
+              <label for="yySource">Net YY Src</label>
+              <select id="yySource">
+                <option value="yield_per_bundle">Yield/Bundle</option>
+                <option value="marker_length_yds">Length (yd)</option>
+              </select>
+            </div>
+            <div>
+              <label for="effFormat">Eff Format</label>
+              <select id="effFormat">
+                <option value="pct_num">90.79</option>
+                <option value="dec_num">0.9079</option>
+                <option value="pct_str">90.79%</option>
+              </select>
+            </div>
+          </div>
+          <div class="marker-list" id="markerList">
+            <div style="color:var(--suite-muted)">No marker files loaded yet.</div>
+          </div>
+          <div class="marker-status" id="markerStatus"></div>
+        </div>
+
+        <div class="card">
+          <h2>3. Compare &amp; Output <span class="badge" id="advisorBadge">Ready</span></h2>
+          <div class="row-3">
+            <div>
+              <label for="reqFabricCol">Fabric Col</label>
+              <select id="reqFabricCol" disabled><option value="">-- None --</option></select>
+            </div>
+            <div>
+              <label for="reqWidthCol">Width Col</label>
+              <select id="reqWidthCol" disabled><option value="">-- None --</option></select>
+            </div>
+            <div>
+              <label for="reqShrinkCol">Shrink Col</label>
+              <select id="reqShrinkCol" disabled><option value="">-- None --</option></select>
+            </div>
+          </div>
+          <div class="row-4">
+            <div>
+              <label for="widthTol">W Tol (in)</label>
+              <input type="number" step="0.01" id="widthTol" value="0.01" />
+            </div>
+            <div>
+              <label for="shrinkTol">Shr Tol (%)</label>
+              <input type="number" step="0.01" id="shrinkTol" value="0.01" />
+            </div>
+            <div>
+              <label for="yyDecimals">YY Decimals</label>
+              <input type="number" id="yyDecimals" min="0" max="8" value="4" />
+            </div>
+            <div>
+              <label for="outFileName">Output Name</label>
+              <input type="text" id="outFileName" value="R12152026-38_Updated.xlsx" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="previewBtn" disabled>Preview</button>
+        <button id="processAllBtn" disabled>Process All Assigned</button>
+        <button id="processMatchedBtn" disabled>Process Only Matched</button>
+        <button id="downloadBtn" disabled>Download Excel Report (.xlsx)</button>
+        <button class="secondary" id="clearBtn">Reset All</button>
+        <span class="badge" id="summaryBadge">0 rows</span>
+      </div>
+
+      <div class="table-wrap" id="previewWrap">
+        <div style="padding:12px;color:var(--suite-muted)">Upload an Excel file to preview data.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Theme toggle (Dark / Light) shared across both tabs
+    (function() {
+      const toggleBtn = document.getElementById("themeToggleBtn");
+      const storageKey = "marker_suite_theme";
+      function applyTheme(theme) {
+        const next = theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", next);
+        toggleBtn.textContent = next === "dark" ? "Light Theme" : "Dark Theme";
+        toggleBtn.setAttribute("aria-pressed", String(next === "dark"));
+        try { localStorage.setItem(storageKey, next); } catch (_) {}
+      }
+      let saved = "light";
+      try { saved = localStorage.getItem(storageKey) || "light"; } catch (_) {}
+      applyTheme(saved);
+      toggleBtn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme") || "light";
+        applyTheme(current === "dark" ? "light" : "dark");
+      });
+    })();
+
+    // Top-level tab switcher (no shared data state)
+    document.querySelectorAll(".suite-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".suite-tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.target).classList.remove("hidden");
+      });
+    });
+
+    // ---------------- TAB 1 MODULE (Independent) ----------------
+    (function() {
+      let rawWorkbookBuffer = null;
+      let workbook = null;
+      let processedRows = [];
+      let hasProcessedOnce = false;
+      let originalFileName = "completed_marker_ids.xlsx";
+      let templateTumBytes = null;
+      let templateTumName = "";
+      let templateDirHandle = null;
+
+      const dropzone = document.getElementById("id_dropzone");
+      const fileInput = document.getElementById("id_fileInput");
+      const tumDropzone = document.getElementById("id_tumDropzone");
+      const tumFileInput = document.getElementById("id_tumFileInput");
+      const tumTemplateLabel = document.getElementById("id_tumTemplateLabel");
+      const styleNameInput = document.getElementById("id_styleNameInput");
+      const sheetSelect = document.getElementById("id_sheetSelect");
+      const keepExisting = document.getElementById("id_keepExisting");
+      const processBtn = document.getElementById("id_processBtn");
+      const downloadBtn = document.getElementById("id_downloadBtn");
+      const tumBtn = document.getElementById("id_tumBtn");
+      const clearBtn = document.getElementById("id_clearBtn");
+      const statsEl = document.getElementById("id_stats");
+      const statusEl = document.getElementById("id_status");
+      const previewCard = document.getElementById("id_previewCard");
+      const previewTable = document.getElementById("id_previewTable");
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files.length) handleExcelFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length) handleExcelFile(e.target.files[0]);
+      });
+
+      tumDropzone.addEventListener("click", () => tumFileInput.click());
+      tumDropzone.addEventListener("dragover", (e) => { e.preventDefault(); tumDropzone.classList.add("dragover"); });
+      tumDropzone.addEventListener("dragleave", () => tumDropzone.classList.remove("dragover"));
+      tumDropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        tumDropzone.classList.remove("dragover");
+        if (e.dataTransfer.files.length) handleTumTemplate(e.dataTransfer.files[0]);
+      });
+      tumFileInput.addEventListener("change", (e) => {
+        if (e.target.files.length) handleTumTemplate(e.target.files[0]);
+      });
+
+      function extractStyleFromTumName(filename) {
+        return String(filename ?? "").replace(/\.tum$/i, "").trim();
+      }
+
+      function applyTemplateMetadata(fileName, bytes, dirHandle = null) {
+        templateTumBytes = bytes;
+        templateTumName = fileName;
+        if (dirHandle) templateDirHandle = dirHandle;
+        const detectedStyle = extractStyleFromTumName(fileName);
+        if (detectedStyle) styleNameInput.value = detectedStyle;
+        const locText = templateDirHandle ? ` in folder "${templateDirHandle.name}"` : "";
+        tumTemplateLabel.textContent = ` — ${fileName} (Style: ${styleNameInput.value || "none"})${locText}`;
+      }
+
+      function handleTumTemplate(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const bytes = new Uint8Array(e.target.result);
+          applyTemplateMetadata(file.name, bytes, templateDirHandle);
+          statusEl.textContent = `Loaded .TUM template "${file.name}" with Style "${styleNameInput.value}".`;
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function handleExcelFile(file) {
+        originalFileName = file.name.replace(/\.[^.]+$/, "") + "_Completed.xlsx";
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          rawWorkbookBuffer = new Uint8Array(e.target.result);
+          workbook = XLSX.read(rawWorkbookBuffer, { type: "array" });
+          processedRows = [];
+          hasProcessedOnce = false;
+          sheetSelect.innerHTML = "";
+          workbook.SheetNames.forEach((name, idx) => {
+            const opt = document.createElement("option");
+            opt.value = name;
+            opt.textContent = name;
+            if (name.toLowerCase().includes("marker") || idx === 0) opt.selected = true;
+            sheetSelect.appendChild(opt);
+          });
+          sheetSelect.disabled = false;
+          processBtn.disabled = false;
+          downloadBtn.disabled = true;
+          tumBtn.disabled = true;
+          statusEl.textContent = `Loaded "${file.name}" (${workbook.SheetNames.length} sheet(s)). Click "Process".`;
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function classifyItem(fab, desc, plc, cw) {
+        const fabS = String(fab ?? "").trim();
+        const descS = String(desc ?? "").trim();
+        const plcS = String(plc ?? "").trim();
+        const combined = `${fabS} ${descS} ${plcS}`.toLowerCase();
+        const fabL = fabS.toLowerCase();
+        const widthVal = typeof cw === "number" ? cw : parseFloat(String(cw ?? "").replace(/[^0-9.-]/g, ""));
+        const hasWidth = !Number.isNaN(widthVal);
+
+        const trimRules = [
+          [/\belastic|\belastric|\belasitc/, "Elastic"],
+          [/\bdrawcord|\bdrawstring/, "Drawcord"],
+          [/\bspindle/, "Spindle"],
+          [/\bmobilon|\bmoblin|\bmobiline|\bmabillon/, "Mobilon"],
+          [/\btape|\btpe\b/, "Tape"],
+          [/\bvelcro/, "Velcro"],
+          [/\bzipper/, "Zipper"],
+          [/\bbungee|\bcord\b/, "Cord"],
+          [/\bloop\b/, "Loop"],
+          [/\blace\b/, "Lace"]
+        ];
+
+        if ((hasWidth && widthVal > 0 && widthVal < 10) || trimRules.some(([re]) => re.test(fabL))) {
+          for (const [re, label] of trimRules) {
+            if (re.test(combined)) return { isTrim: true, label };
+          }
+          return { isTrim: true, label: "Trim" };
+        }
+
+        if (/tricot|tricort|tricode|triicot/.test(combined)) return { isTrim: false, label: "Tricot" };
+        if (/interlin|interli|inerlining|ep025|ep030|ett0|exp1|exp0|as001|9510|9520|9430|9220|9330|9550|ts88|t88e/.test(combined)) {
+          return { isTrim: false, label: "Int" };
+        }
+        if (/pocket|poketing|sleek|pock\b/.test(combined)) return { isTrim: false, label: "Pktng" };
+        if (/lining|linin|liinng|taffeta|mesh|sherpa|inside short|liner/.test(combined)) return { isTrim: false, label: "Lining" };
+        if (/\brib\b/.test(fabL)) return { isTrim: false, label: "Rib" };
+        if (/binding|piping/.test(fabL)) return { isTrim: false, label: "Binding" };
+        if (/trim fab|trim fabric/.test(fabL)) return { isTrim: false, label: "TrimFab" };
+
+        return { isTrim: false, label: "Shell" };
+      }
+
+      function parseShrinkage(shk) {
+        const matches = String(shk ?? "").match(/\d+(?:\.\d+)?/g);
+        if (matches && matches.length >= 2) return `L${matches[0]}W${matches[1]}`;
+        if (matches && matches.length === 1) return `L${matches[0]}W${matches[0]}`;
+        return "L0W0";
+      }
+
+      function parseMarkerType(mtype) {
+        const m = String(mtype ?? "").trim().toLowerCase();
+        const map = {
+          "one garments one way": "OGOW",
+          "all garments one way": "AGOW",
+          "plaid matching": "P-Match",
+          "stripe matching": "S-Match",
+          "plaid non matching": "PNM",
+          "stripe non matching": "SNM",
+          "solid": "Solid",
+          "selvage maintained marker": "SMM"
+        };
+        return map[m] || "OGOW";
+      }
+
+      function parseRepeat(rep, mtype) {
+        const mtypeL = String(mtype ?? "").trim().toLowerCase();
+        if (mtypeL === "one garments one way" || mtypeL === "all garments one way") return "";
+        const r = String(rep ?? "").trim();
+        const rl = r.toLowerCase();
+        if (!r || ["0", "na", "n/a", "none", "n", "as remark"].includes(rl)) return "";
+        if (/\bsolid\b|\bsoild\b/.test(rl)) return "";
+        if (/\baop\b/.test(rl)) return "-AOP";
+        const nonRepeatWords = /\b(pocketing|pocket|inner|wb|waistband|instead|self|garment|body|sleeve|leg|panel|remark|note|cut|sew|stitch)\b/i;
+        if (nonRepeatWords.test(r) || (r.length > 28 && !/plaid\s*repeat|one\s*way\s*print/i.test(rl))) return "";
+        if (/one\s*way\s*print|\bwop\b/i.test(rl)) {
+          const dims = r.match(/\d+(?:\.\d+)?(?:\s*\([A-Za-z]+\))?/g);
+          if (dims && dims.length >= 2) {
+            const d1 = dims[0].replace(/\s+/g, "");
+            const d2 = dims[1].replace(/\s+/g, "");
+            const unit = /\b(cm|mm)\b/i.test(rl) ? rl.match(/\b(cm|mm)\b/i)[1].toLowerCase() : "in";
+            return `-RpWOP ${d1} X ${d2}${unit}`;
+          }
+        }
+        let cleaned = r
+          .replace(/plaid\s*repeat\s*:?\s*/i, "")
+          .replace(/stripe\s*repeat\s*:?\s*/i, "")
+          .replace(/repeat\s*:?\s*/i, "")
+          .replace(/\(estimate\)/gi, "")
+          .replace(/\(approx\.?\)/gi, "")
+          .trim();
+        const pairMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*(?:"|in|inch|inches|cm|mm)?\s*(?:x|\*|by)\s*(\d+(?:\.\d+)?)\s*(?:"|in|inch|inches|cm|mm)?/i);
+        if (pairMatch) {
+          let unit = "in";
+          if (/\bcm\b/i.test(cleaned)) unit = "cm";
+          else if (/\bmm\b/i.test(cleaned)) unit = "mm";
+          return `-Rp${pairMatch[1]} x ${pairMatch[2]}${unit}`;
+        }
+        const singleMatch = cleaned.match(/^(\d+(?:\.\d+)?)\s*(cm|mm|in|")$/i);
+        if (singleMatch) {
+          const unit = singleMatch[2] === '"' ? "in" : singleMatch[2].toLowerCase();
+          return `-Rp${singleMatch[1]}${unit}`;
+        }
+        if (cleaned.length <= 16 && !/[().:;!?]/.test(cleaned)) {
+          const cleanTag = cleaned.replace(/[^A-Za-z0-9]+/g, "");
+          return cleanTag ? `-${cleanTag}` : "";
+        }
+        return "";
+      }
+
+      function formatIdWithStyle(reqId, restPart, styleName) {
+        const cleanStyle = String(styleName ?? "").trim().replace(/[\\/:*?"<>|]/g, "_");
+        return cleanStyle ? `${reqId}_${cleanStyle}_${restPart}` : `${reqId}_${restPart}`;
+      }
+
+      function buildMarkerId(rowVals, styleName) {
+        const reqId = String(rowVals[0] ?? "").trim();
+        const fab = rowVals[2];
+        const desc = rowVals[3];
+        const plc = rowVals[4];
+        const mtype = rowVals[5];
+        const cw = rowVals[6];
+        const shk = rowVals[7];
+        const rep = rowVals[8];
+        if (!reqId && !fab && !desc) return "";
+        const { isTrim, label } = classifyItem(fab, desc, plc, cw);
+        if (isTrim) return formatIdWithStyle(reqId, label, styleName);
+        const cwStr = typeof cw === "number" ? String(cw) : String(cw ?? "").trim();
+        const shkStr = parseShrinkage(shk);
+        const mCode = parseMarkerType(mtype);
+        const repStr = parseRepeat(rep, mtype);
+        return formatIdWithStyle(reqId, `${label}-w${cwStr}-${shkStr}-${mCode}${repStr}`, styleName);
+      }
+
+      function runIdProcessing() {
+        if (!workbook || !rawWorkbookBuffer) return;
+        const freshWb = XLSX.read(rawWorkbookBuffer, { type: "array" });
+        const sName = sheetSelect.value;
+        const ws = freshWb.Sheets[sName];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        const styleVal = styleNameInput.value.trim();
+        const preserveExisting = keepExisting.checked;
+
+        let totalDataRows = 0;
+        let generatedCount = 0;
+        let preservedCount = 0;
+        const categoryCounts = {};
+
+        for (let r = 1; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row.some((v) => String(v ?? "").trim() !== "")) continue;
+          totalDataRows++;
+          const existingK = String(row[10] ?? "").trim();
+          if (preserveExisting && existingK) {
+            preservedCount++;
+            continue;
+          }
+          const generated = buildMarkerId(row, styleVal);
+          if (generated) {
+            row[10] = generated;
+            generatedCount++;
+            const { label } = classifyItem(row[2], row[3], row[4], row[6]);
+            categoryCounts[label] = (categoryCounts[label] || 0) + 1;
+          }
+        }
+
+        if (rows.length > 0 && !String(rows[0][10] ?? "").trim()) rows[0][10] = "MarkerID";
+        processedRows = rows;
+        freshWb.Sheets[sName] = XLSX.utils.aoa_to_sheet(rows);
+        workbook = freshWb;
+        downloadBtn.disabled = false;
+        tumBtn.disabled = false;
+
+        statsEl.innerHTML = "";
+        const pills = [
+          `Rows Processed: ${totalDataRows}`,
+          `Generated in Col K: ${generatedCount}`,
+          `Kept Existing: ${preservedCount}`,
+          ...(styleVal ? [`Style: ${styleVal}`] : []),
+          ...Object.entries(categoryCounts).map(([k, v]) => `${k}: ${v}`)
+        ];
+        pills.forEach((txt) => {
+          const span = document.createElement("span");
+          span.className = "pill";
+          span.textContent = txt;
+          statsEl.appendChild(span);
+        });
+
+        const actionLabel = hasProcessedOnce ? "Re-processed" : "Completed processing";
+        hasProcessedOnce = true;
+        statusEl.textContent = `${actionLabel} sheet "${sName}" with Style "${styleVal || "(none)"}".`;
+        renderPreview(rows);
+      }
+
+      processBtn.addEventListener("click", runIdProcessing);
+
+      function sanitizeTumFileName(markerId) {
+        const clean = String(markerId ?? "").trim().replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, " ");
+        if (!clean) return "";
+        return clean.toLowerCase().endsWith(".tum") ? clean : `${clean}.tum`;
+      }
+
+      async function findTemplateInDirectory(dirHandle) {
+        for await (const [name, handle] of dirHandle.entries()) {
+          if (handle.kind === "file" && name.toLowerCase().endsWith(".tum")) {
+            const file = await handle.getFile();
+            const buf = new Uint8Array(await file.arrayBuffer());
+            return { name, bytes: buf };
+          }
+        }
+        return null;
+      }
+
+      function collectUniqueMarkerIds() {
+        const markerIds = [];
+        const seen = new Set();
+        for (let r = 1; r < processedRows.length; r++) {
+          const val = String(processedRows[r][10] ?? "").trim();
+          if (val && !seen.has(val)) {
+            seen.add(val);
+            markerIds.push(val);
+          }
+        }
+        return markerIds;
+      }
+
+      async function writeTumFilesToDirectory(dirHandle, sourceBytes, markerIds) {
+        let copied = 0;
+        for (const id of markerIds) {
+          const targetName = sanitizeTumFileName(id);
+          if (!targetName) continue;
+          const fileHandle = await dirHandle.getFileHandle(targetName, { create: true });
+          const writable = await fileHandle.createWritable();
+          await writable.write(sourceBytes);
+          await writable.close();
+          copied++;
+        }
+        return copied;
+      }
+
+      tumBtn.addEventListener("click", async () => {
+        const markerIds = collectUniqueMarkerIds();
+        if (!markerIds.length) {
+          statusEl.textContent = "No MarkerID values found in Column K.";
+          return;
+        }
+
+        if (typeof window.showDirectoryPicker === "function") {
+          try {
+            const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+            let sourceBytes = templateTumBytes;
+            let sourceName = templateTumName;
+
+            if (!sourceBytes) {
+              const found = await findTemplateInDirectory(dirHandle);
+              if (found) {
+                sourceBytes = found.bytes;
+                sourceName = found.name;
+                applyTemplateMetadata(found.name, found.bytes, dirHandle);
+              } else {
+                statusEl.textContent = "No .tum template uploaded and no existing .tum file found in that folder.";
+                return;
+              }
+            } else {
+              templateDirHandle = dirHandle;
+              tumTemplateLabel.textContent = ` — ${sourceName} (Style: ${styleNameInput.value || "none"}) in "${dirHandle.name}"`;
+            }
+
+            const copied = await writeTumFilesToDirectory(dirHandle, sourceBytes, markerIds);
+            statusEl.textContent = `Copied template "${sourceName}" into "${dirHandle.name}" as ${copied} renamed .tum file(s).`;
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") {
+              statusEl.textContent = "Folder selection cancelled.";
+              return;
+            }
+            statusEl.textContent = `Folder access error (${err.message}).`;
+            return;
+          }
+        }
+
+        if (!templateTumBytes) {
+          statusEl.textContent = "Please upload a .tum template file first (Step 2).";
+          return;
+        }
+
+        let downloaded = 0;
+        for (const id of markerIds) {
+          const targetName = sanitizeTumFileName(id);
+          if (!targetName) continue;
+          const blob = new Blob([templateTumBytes], { type: "application/octet-stream" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = targetName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          downloaded++;
+          await new Promise((res) => setTimeout(res, 25));
+        }
+        statusEl.textContent = `Copied template "${templateTumName}" into ${downloaded} downloaded .tum file(s).`;
+      });
+
+      clearBtn.addEventListener("click", () => {
+        rawWorkbookBuffer = null;
+        workbook = null;
+        processedRows = [];
+        hasProcessedOnce = false;
+        originalFileName = "completed_marker_ids.xlsx";
+        templateTumBytes = null;
+        templateTumName = "";
+        templateDirHandle = null;
+
+        fileInput.value = "";
+        tumFileInput.value = "";
+        sheetSelect.innerHTML = "";
+        sheetSelect.disabled = true;
+        styleNameInput.value = "";
+        keepExisting.checked = true;
+
+        processBtn.disabled = true;
+        downloadBtn.disabled = true;
+        tumBtn.disabled = true;
+
+        tumTemplateLabel.textContent = " — Or place a .tum in target folder";
+        statsEl.innerHTML = "";
+        previewTable.innerHTML = "";
+        previewCard.style.display = "none";
+        statusEl.textContent = "Cleared all files and inputs.";
+      });
+
+      function renderPreview(rows) {
+        previewCard.style.display = "block";
+        const colsToShow = [0, 2, 4, 5, 6, 7, 8, 10];
+        const maxRows = Math.min(rows.length, 61);
+        let html = "<thead><tr>";
+        for (let r = 0; r < maxRows; r++) {
+          if (r === 0) {
+            colsToShow.forEach((c) => {
+              html += `<th>${escapeHtml(rows[0][c] || `Col ${XLSX.utils.encode_col(c)}`)}</th>`;
+            });
+            html += "</tr></thead><tbody>";
+          } else {
+            html += "<tr>";
+            colsToShow.forEach((c) => {
+              const val = rows[r][c] ?? "";
+              const cls = c === 10 ? ' class="mono"' : "";
+              html += `<td${cls}>${escapeHtml(val)}</td>`;
+            });
+            html += "</tr>";
+          }
+        }
+        html += "</tbody>";
+        previewTable.innerHTML = html;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      downloadBtn.addEventListener("click", () => {
+        if (!workbook) return;
+        XLSX.writeFile(workbook, originalFileName);
+      });
+    })();
+
+    // ---------------- TAB 2 MODULE (Upload_v15 intact) ----------------
+    (function() {
+      let rawExcelBuffer = null;
+      let wb = null;
+      let sheetRows = [];
+      let workingRows = [];
+      let parsedMarkers = [];
+      let rowMeta = [];
+      let remarksByRow = {};
+      let isProcessed = false;
+      let lastMode = 'all_matched_markers';
+
+      const el = id => document.getElementById(id);
+
+      function colLetterToIndex(letter) {
+        const clean = (letter || '').trim().toUpperCase();
+        if (!/^[A-Z]+$/.test(clean)) return -1;
+        let idx = 0;
+        for (let i = 0; i < clean.length; i++) idx = idx * 26 + (clean.charCodeAt(i) - 64);
+        return idx - 1;
+      }
+
+      function indexToColLetter(idx) {
+        let s = '', n = idx + 1;
+        while (n > 0) {
+          const rem = (n - 1) % 26;
+          s = String.fromCharCode(65 + rem) + s;
+          n = Math.floor((n - 1) / 26);
+        }
+        return s;
+      }
+
+      function ensureLength(arr, len) {
+        while (arr.length < len) arr.push('');
+        return arr;
+      }
+
+      function normKey(v) {
+        return String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      }
+
+      function parseNumber(val) {
+        if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+        if (val == null) return null;
+        const m = String(val).replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+        return m ? parseFloat(m[0]) : null;
+      }
+
+      function parseTukaLengthToYards(val) {
+        if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+        if (!val) return null;
+        const str = String(val).trim();
+        const ydMatch = str.match(/([0-9]+(?:\.[0-9]+)?)\s*yd/i);
+        const inMatch = str.match(/([0-9]+(?:\.[0-9]+)?)\s*in/i);
+        if (ydMatch || inMatch) {
+          const yd = ydMatch ? parseFloat(ydMatch[1]) : 0;
+          const inch = inMatch ? parseFloat(inMatch[1]) : 0;
+          return yd + inch / 36;
+        }
+        return parseNumber(str);
+      }
+
+      function extractMarkerIdFromName(rawName, fallbackFile) {
+        const s = String(rawName || '').trim();
+        const m = s.match(/([FR]\d{8}-\d+)/i);
+        if (m) return m[1].toUpperCase();
+        const base = String(fallbackFile || 'MARKER').replace(/\.[^/.]+$/, '');
+        const m2 = base.match(/([FR]\d{8}-\d+)/i);
+        return m2 ? m2[1].toUpperCase() : (s.split('_')[0] || base);
+      }
+
+      function calcPiecesPerBundle(totalPieces, bundles) {
+        const t = Number(totalPieces), b = Number(bundles);
+        if (!Number.isFinite(t) || !Number.isFinite(b) || t <= 0 || b <= 0) return null;
+        return +(t / b).toFixed(2);
+      }
+
+      function parseTukaGridRows(rows, fileName) {
+        const kv = {};
+        const summaryLabels = new Set([
+          'marker name', 'marker width', 'marker length', 'plies', 'layout',
+          'material', 'total pieces', 'placed', 'efficiency', 'sum.area',
+          'cut.length', 'complete bundles', 'yield per bundle', 'shrinkage'
+        ]);
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r] || [];
+          for (let c = 0; c < row.length - 1; c++) {
+            const rawLabel = String(row[c] ?? '').replace(/\s+/g, ' ').trim();
+            const key = rawLabel.toLowerCase();
+            if (!summaryLabels.has(key)) continue;
+            let val = '';
+            for (let k = c + 1; k < row.length; k++) {
+              if (row[k] != null && String(row[k]).trim() !== '') { val = String(row[k]).trim(); break; }
+            }
+            if (!val) continue;
+            if (key === 'marker name' && !kv.markerName) kv.markerName = val;
+            else if (key === 'marker width' && !kv.markerWidth) kv.markerWidth = val;
+            else if (key === 'marker length' && kv.markerLengthYds == null) kv.markerLengthYds = parseTukaLengthToYards(val);
+            else if (key === 'material' && !kv.material) kv.material = val;
+            else if (key === 'total pieces' && kv.totalPieces == null) kv.totalPieces = parseNumber(val);
+            else if (key === 'complete bundles' && kv.bundles == null) kv.bundles = parseNumber(val);
+            else if (key === 'efficiency' && kv.efficiency == null) kv.efficiency = parseNumber(val);
+            else if (key === 'yield per bundle' && kv.yieldPerBundle == null) kv.yieldPerBundle = parseNumber(val);
+            else if (key === 'shrinkage' && !kv.shrinkage) kv.shrinkage = val;
+          }
+        }
+        if (!kv.markerName && kv.efficiency == null && kv.yieldPerBundle == null && kv.markerLengthYds == null) return null;
+        return {
+          fileName,
+          markerId: extractMarkerIdFromName(kv.markerName, fileName),
+          markerName: kv.markerName || fileName,
+          material: kv.material || '',
+          markerWidth: kv.markerWidth || '',
+          shrinkage: kv.shrinkage || '',
+          efficiencyRaw: kv.efficiency ?? null,
+          yieldPerBundle: kv.yieldPerBundle ?? null,
+          markerLengthYds: kv.markerLengthYds ?? null,
+          piecesPerBundle: calcPiecesPerBundle(kv.totalPieces, kv.bundles)
+        };
+      }
+
+      function parseTukaText(text, fileName) {
+        const raw = String(text || '');
+        const lines = raw.split(/\r?\n/).map(l => l.split(/\t|,|\s{2,}/).map(x => x.trim()).filter(Boolean));
+        const fromGrid = parseTukaGridRows(lines, fileName);
+        if (fromGrid) return fromGrid;
+        const idMatch = raw.match(/([FR]\d{8}-\d+)/i);
+        const effMatch = raw.match(/efficiency\s*[:=\-]?\s*([0-9]+(?:\.[0-9]+)?)/i);
+        const ypbMatch = raw.match(/yield\s*per\s*bundle\s*[:=\-]?\s*([0-9]+(?:\.[0-9]+)?)/i);
+        const lenMatch = raw.match(/marker\s*length\s*[:=\-]?\s*([^\r\n]+)/i);
+        const widMatch = raw.match(/marker\s*width\s*[:=\-]?\s*([^\r\n]+)/i);
+        const matMatch = raw.match(/material\s*[:=\-]?\s*([^\r\n]+)/i);
+        const shrMatch = raw.match(/shrinkage\s*[:=\-]?\s*([^\r\n]+)/i);
+        const markerName = idMatch ? idMatch[1].toUpperCase() : fileName;
+        return {
+          fileName,
+          markerId: extractMarkerIdFromName(markerName, fileName),
+          markerName,
+          material: matMatch ? matMatch[1].trim() : '',
+          markerWidth: widMatch ? widMatch[1].trim() : '',
+          shrinkage: shrMatch ? shrMatch[1].trim() : '',
+          efficiencyRaw: effMatch ? parseFloat(effMatch[1]) : null,
+          yieldPerBundle: ypbMatch ? parseFloat(ypbMatch[1]) : null,
+          markerLengthYds: lenMatch ? parseTukaLengthToYards(lenMatch[1]) : null
+        };
+      }
+
+      function parseTumBuffer(buf, fileName) {
+        const bytes = new Uint8Array(buf);
+        let text = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        let D = null, B = null, N = null, M = '', L = null;
+        for (const line of text.split(/\r?\n/)) {
+          if (line.charCodeAt(0) !== 45) continue;
+          const tag = line.substr(0, 3);
+          const tok = line.trim().split(/\s+/).slice(1);
+          if (!D && tag === '-D ') { const t = tok.map(Number); if (t.length >= 3 && t.slice(0, 3).every(Number.isFinite)) D = t; }
+          else if (!B && tag === '-B ') { const t = tok.map(Number); if (t.length >= 2 && Number.isFinite(t[0]) && Number.isFinite(t[1])) B = t; }
+          else if (!N && tag === '-N ') N = tok.map(Number);
+          else if (!M && tag === '-M ') M = tok[0] || '';
+          else if (!L && tag === '-L ') L = tok;
+          if (D && B && N && M && L) break;
+        }
+        if (!D) return null;
+        const lenYd = D[0] / 91.44, widIn = D[1] / 2.54;
+        const bundles = B && B[1] > 0 ? B[1] : null;
+        let shrink = '';
+        if (N && N.length >= 2) {
+          const fx = N[N.length - 2], fy = N[N.length - 1];
+          if (fx > 0 && fy > 0) {
+            const pct = f => String(+((1 - 1 / f) * 100).toFixed(2));
+            shrink = `X=${pct(fx)}% Y=${pct(fy)}%`;
+          }
+        }
+        const baseName = String(fileName).replace(/\.[^/.]+$/, '');
+        return {
+          fileName, markerId: extractMarkerIdFromName(baseName, fileName), markerName: baseName,
+          material: M || (L && L[2]) || '', markerWidth: `${+widIn.toFixed(3)} in`, shrinkage: shrink,
+          efficiencyRaw: D[2] / 100, yieldPerBundle: bundles ? lenYd / bundles : null,
+          markerLengthYds: lenYd, piecesPerBundle: B ? calcPiecesPerBundle(B[0], B[1]) : null
+        };
+      }
+
+      const IGNORE_ENTRY = /(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db|~\$)/i;
+      const fileBase = p => String(p).split(/[\\/]/).pop();
+      const extOf = n => { const m = /\.([^.\/\\]+)$/.exec(n); return m ? m[1].toLowerCase() : ''; };
+      const NOT_ARCHIVE_EXT = ['xlsx', 'xlsm', 'xls', 'csv', 'tum', 'docx', 'pptx'];
+      function isZipBuffer(buf) {
+        const b = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+        return b.length === 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
+      }
+      function isArchive(name, buf) {
+        const ext = extOf(name);
+        if (ext === 'zip') return true;
+        return !NOT_ARCHIVE_EXT.includes(ext) && isZipBuffer(buf);
+      }
+      function looksLikeTum(buf) {
+        const head = new Uint8Array(buf, 0, Math.min(64, buf.byteLength));
+        let s = '';
+        for (const c of head) s += String.fromCharCode(c);
+        return s.includes('@ Begin');
+      }
+      async function expandZip(buf, label, out, depth) {
+        if (!window.JSZip) throw new Error('JSZip library not loaded');
+        const zip = await JSZip.loadAsync(buf);
+        const entries = Object.values(zip.files).filter(e => !e.dir && !IGNORE_ENTRY.test(e.name));
+        for (const e of entries) {
+          const name = fileBase(e.name);
+          const data = await e.async('arraybuffer');
+          if (isArchive(name, data) && depth < 3) await expandZip(data, name, out, depth + 1);
+          else out.push({ name, buf: data, from: label });
+        }
+      }
+      function parseMarkerBuffer(name, buf) {
+        const ext = extOf(name);
+        if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+          const mwb = XLSX.read(buf, { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(mwb.Sheets[mwb.SheetNames[0]], { header: 1, defval: '' });
+          const rec = parseTukaGridRows(rows, name);
+          if (rec) rec.kind = ext.toUpperCase();
+          return rec;
+        }
+        if (ext === 'tum' || looksLikeTum(buf)) {
+          const rec = parseTumBuffer(buf, name);
+          if (rec) rec.kind = 'TUM';
+          return rec;
+        }
+        const txt = new TextDecoder('utf-8').decode(buf);
+        const rec = parseTukaText(txt, name);
+        if (!rec || (rec.efficiencyRaw == null && rec.yieldPerBundle == null && rec.markerLengthYds == null)) return null;
+        rec.kind = (ext || 'TXT').toUpperCase();
+        return rec;
+      }
+      function setMarkerStatus(html) { el('markerStatus').innerHTML = html; }
+      async function handleMarkerFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        setMarkerStatus('Reading files...');
+        const queue = [], problems = [];
+        let zipCount = 0;
+        for (const f of files) {
+          try {
+            const buf = await f.arrayBuffer();
+            if (isArchive(f.name, buf)) { zipCount++; await expandZip(buf, f.name, queue, 0); }
+            else queue.push({ name: f.name, buf, from: '' });
+          } catch (err) { problems.push(`${f.name}: ${err && err.message ? err.message : err}`); }
+        }
+        let added = 0;
+        for (const item of queue) {
+          try {
+            const rec = parseMarkerBuffer(item.name, item.buf);
+            if (!rec) { problems.push(`${item.name}: no marker data found`); continue; }
+            rec.fromZip = item.from;
+            const idx = parsedMarkers.findIndex(m => normKey(m.markerId) === normKey(rec.markerId));
+            if (idx >= 0) parsedMarkers[idx] = rec; else parsedMarkers.push(rec);
+            added++;
+          } catch (err) { problems.push(`${item.name}: ${err && err.message ? err.message : err}`); }
+        }
+        renderMarkerList();
+        updateButtons();
+        let msg = `Added ${added} marker${added === 1 ? '' : 's'}`;
+        if (zipCount) msg += ` (from ${zipCount} zip${zipCount === 1 ? '' : 's'})`;
+        msg += '.';
+        if (problems.length) msg += ` <span class="warn">Skipped ${problems.length}: ${escapeHtml(problems.join(' | '))}</span>`;
+        setMarkerStatus(msg);
+      }
+      function formatEfficiencyValue(rawEff) {
+        if (rawEff == null || Number.isNaN(rawEff)) return '';
+        const pct = rawEff <= 1 ? rawEff * 100 : rawEff;
+        const dec = rawEff <= 1 ? rawEff : rawEff / 100;
+        const fmt = el('effFormat').value;
+        if (fmt === 'pct_num') return Number(pct.toFixed(2));
+        if (fmt === 'dec_num') return Number(dec.toFixed(4));
+        return `${Number(pct.toFixed(2))}%`;
+      }
+      function formatNetYYValue(marker) {
+        const decimals = Math.max(0, Math.min(8, parseInt(el('yyDecimals').value, 10) || 4));
+        const src = el('yySource').value;
+        const val = src === 'yield_per_bundle' ? (marker.yieldPerBundle != null ? marker.yieldPerBundle : marker.markerLengthYds) : (marker.markerLengthYds != null ? marker.markerLengthYds : marker.yieldPerBundle);
+        if (val == null || Number.isNaN(val)) return '';
+        return Number(val.toFixed(decimals));
+      }
+      function renderMarkerList() {
+        el('markerBadge').textContent = `${parsedMarkers.length} loaded`;
+        const list = el('markerList');
+        if (!parsedMarkers.length) { list.innerHTML = '<div style="color:var(--suite-muted)">No marker files loaded yet.</div>'; return; }
+        list.innerHTML = parsedMarkers.map(m => `<div class="marker-item"><div><strong>${escapeHtml(m.markerId)}</strong> <span style="color:var(--suite-accent)">[${escapeHtml(m.kind || '')}]</span> (${escapeHtml(m.material || '-')} | ${m.piecesPerBundle != null ? m.piecesPerBundle : '-'} | ${escapeHtml(m.markerWidth || '-')} | ${escapeHtml(m.shrinkage || '-')})</div><div>${escapeHtml(m.efficiencyRaw != null ? formatEfficiencyValue(m.efficiencyRaw) : '-')} / ${escapeHtml(formatNetYYValue(m) || '-')}</div></div>`).join('');
+      }
+      function escapeHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+      function populateColumnSelects() {
+        const hRowIdx = Math.max(0, (parseInt(el('headerRow').value, 10) || 1) - 1);
+        const headers = sheetRows[hRowIdx] || [];
+        const maxCols = Math.max(headers.length, 14);
+        const configs = [
+          { id: 'matchCol', includeNone: false, keywords: [] },
+          { id: 'reqFabricCol', includeNone: true, keywords: ['fabric', 'material'] },
+          { id: 'reqWidthCol', includeNone: true, keywords: ['cuttablewidth', 'cuttable width', 'width', 'marker width'] },
+          { id: 'reqShrinkCol', includeNone: true, keywords: ['shrink', 'shrinkage'] }
+        ];
+        configs.forEach(cfg => {
+          const sel = el(cfg.id);
+          sel.innerHTML = cfg.includeNone ? '<option value="">-- None --</option>' : '';
+          let autoIdx = '';
+          for (let c = 0; c < maxCols; c++) {
+            const letter = indexToColLetter(c), hRaw = String(headers[c] || ''), hLow = hRaw.toLowerCase();
+            const opt = document.createElement('option');
+            opt.value = c; opt.textContent = `${letter}${hRaw ? ` (${hRaw})` : ''}`;
+            sel.appendChild(opt);
+            if (!autoIdx && cfg.keywords.length && cfg.keywords.some(k => hLow.includes(k))) autoIdx = String(c);
+          }
+          if (autoIdx) sel.value = autoIdx;
+          sel.disabled = false;
+        });
+      }
+      function loadSheet(sheetName) {
+        if (!wb || !sheetName) return;
+        const ws = wb.Sheets[sheetName];
+        sheetRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        workingRows = sheetRows.map(r => [...r]);
+        rowMeta = []; remarksByRow = {}; isProcessed = false;
+        const hRowIdx = Math.max(0, (parseInt(el('headerRow').value, 10) || 1) - 1);
+        const nIdx = colLetterToIndex(el('colN').value);
+        if (nIdx >= 0) for (let r = hRowIdx + 1; r < sheetRows.length; r++) remarksByRow[r] = sheetRows[r]?.[nIdx] ?? '';
+        populateColumnSelects();
+        runPreviewComparison(false, lastMode);
+        updateButtons();
+      }
+      function findMarkerForRow(row, matchColIdx) {
+        if (!parsedMarkers.length) return null;
+        const keyVal = normKey(row[matchColIdx]);
+        if (!keyVal) return null;
+        return parsedMarkers.find(m => normKey(m.markerId) === keyVal) || null;
+      }
+      function parseShrinkageXY(raw) {
+        const s = String(raw ?? '').trim();
+        if (!s) return null;
+        const xMatch = s.match(/x\s*=\s*(-?\d+(?:\.\d+)?)/i);
+        const yMatch = s.match(/y\s*=\s*(-?\d+(?:\.\d+)?)/i);
+        if (xMatch || yMatch) { const x = xMatch ? parseFloat(xMatch[1]) : parseFloat(yMatch[1]); return { x, y: yMatch ? parseFloat(yMatch[1]) : x }; }
+        const nums = s.match(/-?\d+(?:\.\d+)?/g);
+        if (!nums || !nums.length) return null;
+        return { x: parseFloat(nums[0]), y: nums.length > 1 ? parseFloat(nums[1]) : parseFloat(nums[0]) };
+      }
+      function evalFabricPair(reqVal, markerVal) {
+        const rStr = String(reqVal ?? '').trim(), mStr = String(markerVal ?? '').trim();
+        if (!rStr && !mStr) return 'missing';
+        if (!rStr || !mStr) return 'not_matched';
+        return normKey(rStr) === normKey(mStr) ? 'matched' : 'not_matched';
+      }
+      function evalWidthPair(reqVal, markerVal, tol) {
+        const rStr = String(reqVal ?? '').trim(), mStr = String(markerVal ?? '').trim();
+        if (!rStr && !mStr) return 'missing';
+        if (!rStr || !mStr) return 'not_matched';
+        const rNum = parseNumber(rStr), mNum = parseNumber(mStr);
+        if (rNum != null && mNum != null) return Math.abs(rNum - mNum) <= tol ? 'matched' : 'not_matched';
+        return normKey(rStr) === normKey(mStr) ? 'matched' : 'not_matched';
+      }
+      function evalShrinkagePair(reqVal, markerVal, tol) {
+        const rStr = String(reqVal ?? '').trim(), mStr = String(markerVal ?? '').trim();
+        if (!rStr && !mStr) return 'missing';
+        if (!rStr || !mStr) return 'not_matched';
+        const rXY = parseShrinkageXY(rStr), mXY = parseShrinkageXY(mStr);
+        if (rXY && mXY) return (Math.abs(rXY.x - mXY.x) <= tol && Math.abs(rXY.y - mXY.y) <= tol) ? 'matched' : 'not_matched';
+        return normKey(rStr) === normKey(mStr) ? 'matched' : 'not_matched';
+      }
+      function runPreviewComparison(applyFill, mode) {
+        if (!sheetRows.length) return;
+        lastMode = mode || 'all_matched_markers';
+        const kIdx = colLetterToIndex(el('colK').value), lIdx = colLetterToIndex(el('colL').value), mIdx = colLetterToIndex(el('colM').value), nIdx = colLetterToIndex(el('colN').value);
+        const hRowIdx = Math.max(0, (parseInt(el('headerRow').value, 10) || 1) - 1);
+        const matchColIdx = parseInt(el('matchCol').value, 10) || 0;
+        const fabColIdx = el('reqFabricCol').value === '' ? -1 : parseInt(el('reqFabricCol').value, 10);
+        const widColIdx = el('reqWidthCol').value === '' ? -1 : parseInt(el('reqWidthCol').value, 10);
+        const shrColIdx = el('reqShrinkCol').value === '' ? -1 : parseInt(el('reqShrinkCol').value, 10);
+        const widthTol = Math.max(0, parseFloat(el('widthTol').value) || 0);
+        const shrinkTol = Math.max(0, parseFloat(el('shrinkTol').value) || 0);
+        const maxCol = Math.max(sheetRows.reduce((m, r) => Math.max(m, r.length), 0), kIdx + 1, lIdx + 1, mIdx + 1, nIdx + 1, 14);
+        const out = (applyFill ? sheetRows : workingRows).map(r => ensureLength([...r], maxCol));
+        if (applyFill && kIdx >= 0 && lIdx >= 0 && mIdx >= 0) {
+          if (!out[hRowIdx][kIdx]) out[hRowIdx][kIdx] = 'Marker ID';
+          if (!out[hRowIdx][lIdx]) out[hRowIdx][lIdx] = 'Efficiency';
+          if (!out[hRowIdx][mIdx]) out[hRowIdx][mIdx] = 'Net YY';
+        }
+        rowMeta = [];
+        let okRows = 0, badRows = 0;
+        for (let r = hRowIdx + 1; r < out.length; r++) {
+          const row = out[r];
+          if (!row || !row.some(c => c !== '' && c != null)) continue;
+          if (!Object.prototype.hasOwnProperty.call(remarksByRow, r) && nIdx >= 0) remarksByRow[r] = row[nIdx] ?? '';
+          const marker = parsedMarkers.length ? findMarkerForRow(row, matchColIdx) : null;
+          const mMaterial = marker ? marker.material : '', mWidth = marker ? marker.markerWidth : '', mShrink = marker ? marker.shrinkage : '';
+          const mPB = marker && marker.piecesPerBundle != null ? String(marker.piecesPerBundle) : '';
+          const fabStatus = marker ? evalFabricPair(fabColIdx >= 0 ? row[fabColIdx] : '', mMaterial) : 'missing';
+          const widStatus = marker ? evalWidthPair(widColIdx >= 0 ? row[widColIdx] : '', mWidth, widthTol) : 'missing';
+          const shrStatus = marker ? evalShrinkagePair(shrColIdx >= 0 ? row[shrColIdx] : '', mShrink, shrinkTol) : 'missing';
+          const anyBad = [fabStatus, widStatus, shrStatus].includes('not_matched');
+          const allGood = Boolean(marker) && !anyBad && [fabStatus, widStatus, shrStatus].includes('matched');
+          if (marker) { if (allGood) okRows++; else if (anyBad) badRows++; }
+          rowMeta[r] = { mMaterial, mPB, mWidth, mShrink, fabStatus, widStatus, shrStatus, hasMarker: Boolean(marker) };
+          if (applyFill && marker && kIdx >= 0 && lIdx >= 0 && mIdx >= 0 && (lastMode === 'all_matched_markers' || allGood)) {
+            row[kIdx] = marker.markerId;
+            row[lIdx] = formatEfficiencyValue(marker.efficiencyRaw);
+            row[mIdx] = formatNetYYValue(marker);
+          }
+        }
+        workingRows = out;
+        if (applyFill) isProcessed = true;
+        renderPreview(workingRows, isProcessed, hRowIdx, [kIdx, lIdx, mIdx], nIdx, { fabColIdx, widColIdx, shrColIdx });
+        el('advisorBadge').textContent = parsedMarkers.length ? `${okRows} OK / ${badRows} Mismatch` : 'Preview Ready';
+        if (applyFill) el('downloadBtn').disabled = false;
+      }
+      function statusClass(status) { return status === 'matched' ? ' class="cell-ok"' : (status === 'not_matched' ? ' class="cell-bad"' : ''); }
+      function isFabricDescHeader(hdrText) {
+        const h = String(hdrText || '').toLowerCase().replace(/\s+/g, '');
+        return h.includes('fabricdescription') || h.includes('fabricdesc') || h === 'description';
+      }
+      function renderPreview(rows, processedFlag, hRowIdx = 0, highlightCols = [], remarkColIdx = 13, inlineCols = {}) {
+        const wrap = el('previewWrap');
+        if (!rows || !rows.length) { wrap.innerHTML = '<div style="padding:12px;color:var(--suite-muted)">No rows to display.</div>'; el('summaryBadge').textContent = '0 rows'; return; }
+        const totalCols = rows.reduce((m, r) => Math.max(m, r.length, 14), 0);
+        const hdrRow = rows[hRowIdx] || [];
+        const descColSet = new Set();
+        for (let c = 0; c < totalCols; c++) if (isFabricDescHeader(hdrRow[c])) descColSet.add(c);
+        const showInline = parsedMarkers.length > 0;
+        const fabIdx = showInline && inlineCols.fabColIdx >= 0 ? inlineCols.fabColIdx : -1;
+        const widIdx = showInline && inlineCols.widColIdx >= 0 ? inlineCols.widColIdx : -1;
+        const shrIdx = showInline && inlineCols.shrColIdx >= 0 ? inlineCols.shrColIdx : -1;
+        const colPlan = [];
+        for (let c = 0; c < totalCols; c++) {
+          colPlan.push({ type: 'orig', idx: c, label: indexToColLetter(c), isDesc: descColSet.has(c), isRemark: c === remarkColIdx });
+          if (c === fabIdx) { colPlan.push({ type: 'mat', label: 'Mat', sub: 'Material' }); colPlan.push({ type: 'pb', label: 'PB', sub: 'Pcs/Bundle' }); }
+          if (c === widIdx) colPlan.push({ type: 'wid', label: 'Wid', sub: 'Width' });
+          if (c === shrIdx) colPlan.push({ type: 'shr', label: 'Shr', sub: 'Shrink' });
+        }
+        if (showInline) {
+          if (fabIdx < 0) { colPlan.push({ type: 'mat', label: 'Mat', sub: 'Material' }); colPlan.push({ type: 'pb', label: 'PB', sub: 'Pcs/Bundle' }); }
+          if (widIdx < 0) colPlan.push({ type: 'wid', label: 'Wid', sub: 'Width' });
+          if (shrIdx < 0) colPlan.push({ type: 'shr', label: 'Shr', sub: 'Shrink' });
+        }
+        const limit = Math.min(rows.length, 120);
+        el('summaryBadge').textContent = `${rows.length} rows`;
+        let colgroup = '<colgroup><col style="width:24px;" />';
+        for (const p of colPlan) {
+          if (p.type === 'orig' && (p.isDesc || p.isRemark)) colgroup += '<col style="width:14%;" />';
+          else if (p.type !== 'orig') colgroup += '<col style="width:4.5%;" />';
+          else colgroup += '<col />';
+        }
+        colgroup += '</colgroup>';
+        let html = `<table>${colgroup}<thead><tr><th>#</th>` + colPlan.map(p => p.type === 'orig' ? `<th>${p.label}</th>` : `<th class="sub-hdr">${p.label}</th>`).join('') + '</tr></thead><tbody>';
+        for (let r = 0; r < limit; r++) {
+          const row = rows[r] || [], isHdr = r === hRowIdx, meta = rowMeta[r];
+          html += `<tr><td>${r + 1}</td>`;
+          for (const p of colPlan) {
+            if (p.type === 'orig') {
+              if (p.isRemark && !isHdr) {
+                const rVal = remarksByRow[r] ?? row[p.idx] ?? '';
+                html += `<td class="remark-cell"><textarea class="remark-input" data-row="${r}" placeholder="Write remark for N...">${escapeHtml(rVal)}</textarea></td>`;
+              } else {
+                const val = row[p.idx] ?? '', classes = [];
+                if (processedFlag && highlightCols.includes(p.idx)) classes.push('cell-klm');
+                if (!isHdr && p.isDesc) classes.push('desc-col');
+                const tag = isHdr ? 'strong' : 'span';
+                html += `<td${classes.length ? ` class="${classes.join(' ')}"` : ''}><${tag}>${escapeHtml(val)}</${tag}></td>`;
+              }
+            } else if (isHdr) html += `<td><strong>${p.sub}</strong></td>`;
+            else if (meta && meta.hasMarker) {
+              if (p.type === 'mat') html += `<td${statusClass(meta.fabStatus)}>${escapeHtml(meta.mMaterial || '-')}</td>`;
+              else if (p.type === 'pb') html += `<td>${escapeHtml(meta.mPB || '-')}</td>`;
+              else if (p.type === 'wid') html += `<td${statusClass(meta.widStatus)}>${escapeHtml(meta.mWidth || '-')}</td>`;
+              else if (p.type === 'shr') html += `<td${statusClass(meta.shrStatus)}>${escapeHtml(meta.mShrink || '-')}</td>`;
+            } else html += '<td></td>';
+          }
+          html += '</tr>';
+        }
+        wrap.innerHTML = html + '</tbody></table>';
+        wrap.querySelectorAll('.remark-input').forEach(inp => {
+          inp.addEventListener('input', e => {
+            const rowIdx = parseInt(e.target.getAttribute('data-row'), 10);
+            remarksByRow[rowIdx] = e.target.value;
+            if (workingRows[rowIdx] && remarkColIdx >= 0) workingRows[rowIdx][remarkColIdx] = e.target.value;
+          });
+        });
+      }
+      function buildRowOrder(hRowIdx, kIdx, lIdx, mIdx) {
+        const filled = v => v !== '' && v != null;
+        const slots = [], complete = [], missing = [];
+        for (let r = hRowIdx + 1; r < workingRows.length; r++) {
+          const row = workingRows[r] || [];
+          if (!row.some(c => c !== '' && c != null)) continue;
+          slots.push(r);
+          const ok = [kIdx, lIdx, mIdx].every(i => i < 0 || filled(row[i]));
+          (ok ? complete : missing).push(r);
+        }
+        return { slots, order: complete.concat(missing) };
+      }
+      async function downloadFormattedExcel() {
+        if (!workingRows.length || !rawExcelBuffer) return;
+        const sheetName = el('sheetSelect').value;
+        const hRowIdx = Math.max(0, (parseInt(el('headerRow').value, 10) || 1) - 1);
+        const kIdx = colLetterToIndex(el('colK').value), lIdx = colLetterToIndex(el('colL').value), mIdx = colLetterToIndex(el('colM').value), nIdx = colLetterToIndex(el('colN').value);
+        const outName = (el('outFileName').value || 'R12152026-38_Updated.xlsx').trim().replace(/\.xlsx$/i, '') + '.xlsx';
+        if (window.ExcelJS) {
+          const ejWb = new ExcelJS.Workbook();
+          await ejWb.xlsx.load(rawExcelBuffer);
+          const ws = ejWb.getWorksheet(sheetName) || ejWb.worksheets[0];
+          for (let r = hRowIdx + 1; r < workingRows.length; r++) {
+            const excelRow = ws.getRow(r + 1);
+            if (kIdx >= 0) excelRow.getCell(kIdx + 1).value = workingRows[r][kIdx] ?? '';
+            if (lIdx >= 0) excelRow.getCell(lIdx + 1).value = workingRows[r][lIdx] ?? '';
+            if (mIdx >= 0) excelRow.getCell(mIdx + 1).value = workingRows[r][mIdx] ?? '';
+            if (nIdx >= 0 && Object.prototype.hasOwnProperty.call(remarksByRow, r)) {
+              const remCell = excelRow.getCell(nIdx + 1);
+              remCell.value = remarksByRow[r] ?? '';
+              remCell.alignment = { ...(remCell.alignment || {}), wrapText: true, vertical: 'top' };
+            }
+            excelRow.commit?.();
+          }
+          const { slots, order } = buildRowOrder(hRowIdx, kIdx, lIdx, mIdx);
+          if (slots.some((slot, i) => slot !== order[i])) {
+            const maxC = Math.max(ws.columnCount, workingRows.reduce((m, r) => Math.max(m, (r || []).length), 0));
+            const snap = {};
+            order.forEach(r => {
+              const src = ws.getRow(r + 1), cells = [];
+              for (let c = 1; c <= maxC; c++) { const cell = src.getCell(c); cells.push({ value: cell.value, style: JSON.parse(JSON.stringify(cell.style || {})) }); }
+              snap[r] = { cells, height: src.height };
+            });
+            slots.forEach((slot, i) => {
+              const data = snap[order[i]], dst = ws.getRow(slot + 1);
+              data.cells.forEach((d, ci) => { const cell = dst.getCell(ci + 1); cell.value = d.value; cell.style = d.style; });
+              if (data.height) dst.height = data.height;
+            });
+          }
+          const outBuf = await ejWb.xlsx.writeBuffer();
+          const blob = new Blob([outBuf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = outName; document.body.appendChild(a); a.click(); a.remove();
+          URL.revokeObjectURL(url);
+          return;
+        }
+        const finalRows = workingRows.map((r, rIdx) => {
+          const copy = [...r];
+          if (nIdx >= 0 && Object.prototype.hasOwnProperty.call(remarksByRow, rIdx)) { while (copy.length <= nIdx) copy.push(''); copy[nIdx] = remarksByRow[rIdx]; }
+          return copy;
+        });
+        const fb = buildRowOrder(hRowIdx, kIdx, lIdx, mIdx);
+        const reordered = finalRows.slice();
+        fb.slots.forEach((slot, i) => { reordered[slot] = finalRows[fb.order[i]]; });
+        const newWs = XLSX.utils.aoa_to_sheet(reordered);
+        const newWb = XLSX.utils.book_new();
+        wb.SheetNames.forEach(name => XLSX.utils.book_append_sheet(newWb, name === sheetName ? newWs : wb.Sheets[name], name));
+        XLSX.writeFile(newWb, outName);
+      }
+      function updateButtons() {
+        const hasSheet = sheetRows.length > 0, hasMarkers = parsedMarkers.length > 0;
+        el('previewBtn').disabled = !hasSheet;
+        el('processAllBtn').disabled = !(hasSheet && hasMarkers);
+        el('processMatchedBtn').disabled = !(hasSheet && hasMarkers);
+      }
+      el('excelInput').addEventListener('change', async e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        rawExcelBuffer = await file.arrayBuffer();
+        wb = XLSX.read(rawExcelBuffer, { type: 'array' });
+        el('excelBadge').textContent = file.name;
+        const sel = el('sheetSelect');
+        sel.innerHTML = '';
+        wb.SheetNames.forEach(name => { const opt = document.createElement('option'); opt.value = name; opt.textContent = name; sel.appendChild(opt); });
+        sel.disabled = false;
+        el('outFileName').value = file.name.replace(/\.[^/.]+$/, '') + '_Updated.xlsx';
+        loadSheet(wb.SheetNames[0]);
+      });
+      el('sheetSelect').addEventListener('change', e => loadSheet(e.target.value));
+      el('headerRow').addEventListener('change', () => { if (sheetRows.length) { populateColumnSelects(); runPreviewComparison(false, lastMode); } });
+      el('colN').addEventListener('change', () => { if (sheetRows.length) runPreviewComparison(false, lastMode); });
+      el('markerInput').addEventListener('change', async e => { const input = e.target; await handleMarkerFiles(input.files); input.value = ''; });
+      el('yySource').addEventListener('change', () => { renderMarkerList(); if (isProcessed) runPreviewComparison(true, lastMode); });
+      el('effFormat').addEventListener('change', () => { renderMarkerList(); if (isProcessed) runPreviewComparison(true, lastMode); });
+      el('yyDecimals').addEventListener('change', () => { renderMarkerList(); if (isProcessed) runPreviewComparison(true, lastMode); });
+      el('previewBtn').addEventListener('click', () => runPreviewComparison(false, lastMode));
+      el('processAllBtn').addEventListener('click', () => runPreviewComparison(true, 'all_matched_markers'));
+      el('processMatchedBtn').addEventListener('click', () => runPreviewComparison(true, 'matched_only'));
+      el('downloadBtn').addEventListener('click', downloadFormattedExcel);
+      el('clearBtn').addEventListener('click', () => {
+        rawExcelBuffer = wb = null; sheetRows = workingRows = parsedMarkers = rowMeta = []; remarksByRow = {}; isProcessed = false; lastMode = 'all_matched_markers';
+        el('excelInput').value = ''; el('markerInput').value = ''; setMarkerStatus('');
+        el('excelBadge').textContent = 'No file'; el('markerBadge').textContent = '0 loaded'; el('advisorBadge').textContent = 'Ready';
+        el('sheetSelect').innerHTML = '<option value="">-- Load --</option>'; el('sheetSelect').disabled = true;
+        ['matchCol', 'reqFabricCol', 'reqWidthCol', 'reqShrinkCol'].forEach(id => { el(id).innerHTML = id === 'matchCol' ? '' : '<option value="">-- None --</option>'; el(id).disabled = true; });
+        el('downloadBtn').disabled = true; renderMarkerList(); renderPreview([], false); updateButtons();
+      });
+    })();
+  </script>
+</body>
+</html>
